@@ -2,8 +2,6 @@
 
 <a href="https://cordmin.github.io/SANGDOLITE-Release/download.html"><img src="docs/readme/banner.webp" alt="생활기록부 도우미 LITE. 활동 이름과 짧은 메모로 문장 초안을 쓰고, 나이스 엑셀을 한 번에 점검합니다" width="100%"></a>
 
-<br><br>
-
 <a href="https://github.com/cordmin/SANGDOLITE-Release/releases/latest"><img src="https://img.shields.io/github/v/release/cordmin/SANGDOLITE-Release?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&style=flat-square&color=1c3470&labelColor=18243c" alt="최신 버전"></a>&nbsp;<a href="https://github.com/cordmin/SANGDOLITE-Release/releases"><img src="https://img.shields.io/github/downloads/cordmin/SANGDOLITE-Release/total?label=%EB%82%B4%EB%A0%A4%EB%B0%9B%EC%9D%80%20%EC%88%98&style=flat-square&color=1c3470&labelColor=18243c" alt="내려받은 수"></a>&nbsp;<a href="https://cordmin.github.io/SANGDOLITE-Release/download.html"><img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-1c3470?style=flat-square&labelColor=18243c" alt="Windows 10, 11"></a>&nbsp;<a href="https://cordmin.github.io/SANGDOLITE-Release/download.html"><img src="https://img.shields.io/badge/%EA%B0%80%EA%B2%A9-%EB%AC%B4%EB%A3%8C-1c3470?style=flat-square&labelColor=18243c" alt="무료"></a>
 
 ## [설치 파일 내려받기 &darr;](https://github.com/cordmin/SANGDOLITE-Release/releases/latest/download/SangdoLiteSetup.exe)
