@@ -23,7 +23,7 @@ from werkzeug.serving import make_server
 import ai_cli
 import updater
 
-APP_VERSION = '1.0.0'   # 설치 파일을 만들 때도 이 값을 읽는다 (build_setup.ps1)
+APP_VERSION = '3.0.0'   # 설치 파일을 만들 때도 이 값을 읽는다 (build_setup.ps1)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -74,6 +74,11 @@ def index():
     return page, {'Cache-Control': 'no-store'}
 
 
+@app.get('/privacy.html')
+def privacy():
+    return send_from_directory(ROOT, 'privacy.html')
+
+
 @app.get('/<any(css, js, assets, vendor):top>/<path:name>')
 def page_file(top, name):
     return send_from_directory(os.path.join(ROOT, top), name)
@@ -99,8 +104,10 @@ def ai_status(provider):
 
 @app.post(f'/api/ai/{PROVIDER}/install')
 def ai_install(provider):
+    if updater.is_store():   # 스토어 규칙(10.2.2): 인터넷에서 받은 명령을 실행하지 않고 공식 안내만 보여 준다
+        return jsonify(by_hand=True)
     ai_cli.open_install(provider)
-    return jsonify(success=True)
+    return jsonify(by_hand=False)
 
 
 @app.post(f'/api/ai/{PROVIDER}/login')

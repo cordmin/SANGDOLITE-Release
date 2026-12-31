@@ -3,6 +3,9 @@
 - 이 폴더는 `cordmin/SANGDOLITE-Release`의 독립 저장소이다. 웹판은 각 사용자의 개인 Gemini API 키로 직접 호출하며 GAS·관리자 비밀번호·서버용 설정 화면을 추가하지 않는다.
 - `desktop/`은 같은 화면을 창에 띄우는 Windows 프로그램이다. 구독 AI(ChatGPT·Claude·Gemini) 연결은 여기에서만 보이고, 화면 코드는 웹판과 한 벌을 같이 쓴다(`window.DESKTOP_SETTINGS`로 구분). 제목 줄·업데이트·사용 안내는 `desktop/frame.html`에만 두며 서논술형 채점 프로그램과 모양을 맞춘다.
 - 웹 주소(github.io)로 들어온 사람은 `index.html` 첫머리에서 설치 안내 페이지 `download.html`로 보낸다. 내려받기 버튼은 최신 릴리스의 `SangdoLiteSetup.exe`를 바로 받으므로 파일 이름을 바꾸지 않는다.
+- 개인정보 처리방침은 `privacy.html` 한 곳에만 둔다. 프로그램 안의 창도 이 파일을 그대로 보여 준다. 보내는 정보나 보내는 곳이 바뀌면 같이 고친다.
+- 화면 부품(글꼴·아이콘·엑셀·PDF 도구)은 `vendor/`에 넣어 두고 바깥 사이트에서 불러오지 않는다.
+- Microsoft Store판은 같은 exe를 msix로 포장한 것이고 `updater.is_store()`로 구분한다. 스토어판은 GitHub에서 업데이트하지 않고, AI [설치하기]는 공식 안내만 보여 주며 명령을 실행하지 않는다(스토어 규칙 10.2.2). 정보 창의 [AI 답변 신고]는 빼지 않는다(스토어 규칙).
 - API 연결은 최신 Flash-Lite(`gemini-flash-lite-latest`)로 고정하고 모델 선택창을 다시 넣지 않는다.
 - 왼쪽 메뉴 '프로그램 설정'은 AI 연결 창만 띄운다. 작성 지침·점검 지침은 정해 둔 것을 코드에 심어 쓰며, 보거나 고치는 화면을 다시 넣지 않는다.
 - 보조 점검은 나이스 엑셀만 받는다. 나이스 PDF에는 줄이 바뀌는 자리의 띄어쓰기가 들어 있지 않아 PDF 읽기를 다시 넣지 않는다.

@@ -46,8 +46,15 @@ def fetch_notes(tag):
         return []
 
 
+def is_store():
+    """Microsoft Store에서 받은 프로그램인지. Windows가 스토어 포장(msix)으로 켠 프로그램에만 이름표를 붙여 준다."""
+    return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(ctypes.c_uint32(0)), None) != 15700   # 15700 = 이름표 없음
+
+
 def check_update(current):
     """releases/latest 는 최신 버전 쪽으로 넘어간다. API를 안 써서 학교처럼 여럿이 한 주소를 써도 안 막힌다."""
+    if is_store():   # 스토어판은 Microsoft Store가 업데이트한다
+        return {'available': False, 'status': 'store'}
     if not getattr(sys, 'frozen', False):
         return {'available': False, 'status': 'development'}
     try:

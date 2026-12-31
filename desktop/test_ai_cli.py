@@ -4,6 +4,7 @@
 """
 
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -165,6 +166,18 @@ def test_app():
     page = client.get('/').text
     assert 'window.DESKTOP_SETTINGS' in page and '</script><b>' not in page, "설정 값이 화면 코드로 새어 나갔다"
     assert page.index('<body') < page.index('id="titlebar"') < page.index('id="sidebar"'), "제목 줄이 안 붙었다"
+
+    real, ai_cli.open_install = ai_cli.open_install, lambda provider: sys.exit("스토어판에서 설치 명령을 실행했다")
+    store, app.updater.is_store = app.updater.is_store, lambda: True
+    assert client.post('/api/ai/claude/install').json == {'by_hand': True} and client.get('/api/check_update').json['status'] == 'store'
+    ai_cli.open_install, app.updater.is_store = real, store
+    assert not app.updater.is_store()
+
+    outside = re.compile(r'(?:src|href)="https?://[^"]+\.(?:js|css)|cdn\.|unpkg')   # 화면 부품은 모두 프로그램 안에 있어야 한다
+    for path in ('/', '/privacy.html', '/css/font.css', '/js/app.js', '/js/record-check-ui.js'):
+        assert client.get(path).status_code == 200 and not outside.search(client.get(path).text), f"{path}: 인터넷에서 부품을 불러온다"
+    for path in re.findall(r'(?:src|href)="((?:vendor|css|js|assets)/[^"?]+)', page) + re.findall(r"'(vendor/[^']+)'", client.get('/js/record-check-ui.js').text):
+        assert client.get('/' + path).status_code == 200, f"{path}: 파일이 없다"
 
     assert client.get('/js/app.js').mimetype == client.get('/js/record-spell-worker.mjs').mimetype == 'text/javascript'
     assert client.get('/vendor/hunspell-wasm/wasm/hunspell.wasm').mimetype == 'application/wasm'

@@ -9,14 +9,14 @@
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-    
+    <!-- 바깥 부품은 모두 vendor 폴더에 넣어 둔다. 인터넷이 없어도 보조 점검이 되고, 켤 때마다 바깥 사이트에 접속하지 않는다. -->
+    <script src="vendor/tailwind-3.4.17.js"></script>
+    <link rel="stylesheet" href="css/font.css">
+    <script src="vendor/lucide-1.98.0.min.js"></script>
+    <script src="vendor/xlsx-js-style-1.2.0.js"></script>
+
     <!-- ?v= 숫자: 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일 대신 새 파일을 받아요 -->
-    <link rel="stylesheet" href="css/style.css?v=20261231-settings">
+    <link rel="stylesheet" href="css/style.css?v=3.0.0">
 </head>
 <body class="min-h-screen min-[1100px]:h-screen min-[1100px]:overflow-hidden bg-[#0f172a] text-[#1e293b] flex flex-col min-[1100px]:flex-row">
 
@@ -91,110 +91,12 @@
 
     <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 
-    <dialog id="privacy-dialog" aria-labelledby="privacy-title" class="w-[min(760px,calc(100%-32px))] max-h-[85vh] m-auto rounded-2xl border border-slate-200 p-0 bg-white text-slate-700 shadow-2xl overflow-hidden open:flex flex-col">
-        <div class="shrink-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
-            <h2 id="privacy-title" class="text-lg font-bold text-slate-800">개인정보 처리방침</h2>
-            <form method="dialog"><button autofocus class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold">닫기</button></form>
-        </div>
-        <div class="privacy-copy min-h-0 overflow-y-auto custom-scrollbar px-6 pt-5 pb-7 text-sm leading-relaxed">
-            <p class="font-bold text-slate-800">생활기록부 도우미 LITE 개인정보 처리방침</p>
-            <p>시행일: 2026년 12월 24일 (최초 시행: 2026년 11월 17일)<br>제공자: 이경민 (충남교육청 교사)<br>공개 주소: <a href="https://cordmin.github.io/SANGDOLITE-Release/privacy.html" target="_blank" rel="noopener noreferrer">https://cordmin.github.io/SANGDOLITE-Release/privacy.html</a></p>
-            <p class="mt-4 p-4 rounded-lg bg-blue-50 text-blue-900">생성형 AI 문장 생성 시 입력한 활동 내용·관찰 기록 등이 이용자가 넣은 개인 API 키로 이용자의 브라우저에서 Google Gemini API로 직접 전송됩니다. 제공자의 서버를 거치지 않으며, 제공자는 입력 내용과 API 키를 수집·열람하지 않습니다. 학생 이름, 학번, 연락처 등 식별정보와 민감하거나 비밀인 내용은 입력하지 마세요. 입력 내용을 자동으로 익명화하는 기능은 없습니다. ‘생활기록부 보조 점검’에 불러온 나이스 엑셀 파일은 브라우저 메모리에서만 처리되며 외부로 전송되지 않습니다.</p>
-
-            <h3>제1조 (총칙 및 데이터 처리 구조)</h3>
-            <p>「생활기록부 도우미 LITE」(이하 “서비스”)는 「개인정보 보호법」 제30조에 따라 개인정보 처리방침을 수립·공개합니다. 이 서비스는 별도 백엔드 서버·데이터베이스와 회원가입 기능 없이 동작하는 정적 웹 애플리케이션입니다.</p>
-            <ol>
-                <li><strong>제공자 서버 미보유·미수집</strong>: 제공자는 이용자의 입력 내용·불러온 파일·생성 결과·API 키를 수집하거나 열람하지 않습니다.</li>
-                <li><strong>생활기록부 보조 점검 (브라우저 내 로컬 처리)</strong>: 나이스 ‘학생부항목별조회’ 엑셀 파일과 맞춤법 사전(<a href="https://github.com/spellcheck-ko/hunspell-dict-ko/tree/0.7.94" target="_blank" rel="noopener noreferrer">Hunspell 한국어 사전 0.7.94</a>, 국립국어원 명사·외래어 목록, <a href="https://github.com/rotemdan/hunspell-wasm" target="_blank" rel="noopener noreferrer">hunspell-wasm</a>)은 브라우저 메모리 안에서만 처리되며 외부 서버·AI·외부 맞춤법 서비스로 전송되지 않습니다. 사전 이용 조건은 <a href="assets/hunspell-ko/LICENSE.md" target="_blank" rel="noopener noreferrer">라이선스 안내</a>를 참고하세요.</li>
-                <li><strong>AI 문장 생성 (이용자 개인 API 키 직접 호출)</strong>: ‘문장 생성하기’를 누를 때만 입력 내용과 작성 지침이 이용자 브라우저에서 이용자 개인 API 키로 Google Gemini API에 직접 전송됩니다. 화면에 적는 것만으로 AI 요청이 전송되지는 않습니다.</li>
-                <li><strong>Windows 프로그램의 구독 AI 연결 (선택)</strong>: Windows 프로그램에서 구독 중인 AI(ChatGPT·Claude·Gemini)를 고르면, ‘문장 생성하기’를 누를 때만 입력 내용과 작성 지침이 이용자 컴퓨터에 설치된 그 회사의 공식 프로그램을 거쳐 이용자 본인 계정으로 전송됩니다. 로그인 정보는 각 회사의 공식 프로그램이 관리하며, 이 프로그램은 읽거나 저장하지 않습니다. 보내려고 잠깐 만든 임시 파일은 답을 받으면 바로 삭제합니다.</li>
-            </ol>
-            <p>이 프로그램은 교사를 위한 작성·점검 보조 도구입니다. 학생을 자동으로 평가·선발하거나 공식 기록을 확정하지 않으며, 생성·점검 결과의 사실관계와 적정성은 교사가 검토해야 합니다.</p>
-
-            <h3>제2조 (처리하는 개인정보 항목)</h3>
-            <p>서비스는 최소한의 범위에서만 정보를 처리하며, 주민등록번호 등 고유식별정보와 건강·장애·상담 등 민감정보는 수집·처리하지 않습니다.</p>
-            <div class="privacy-table-wrap">
-                <table>
-                    <thead><tr><th>구분</th><th>처리 항목</th><th>처리 위치</th><th>외부 전송 여부</th></tr></thead>
-                    <tbody>
-                        <tr><td>AI 문장 생성</td><td>활동 영역, 선택·입력 활동 내용, 학생 관찰 기록, 과목명·동아리명, 선택 태도 키워드, 생성 옵션·결과</td><td>브라우저 메모리</td><td>‘문장 생성하기’ 클릭 시 이용자 개인 API 키로 Google Gemini API 직접 전송 (식별정보 입력 금지)</td></tr>
-                        <tr><td>생활기록부 보조 점검</td><td>나이스 ‘학생부항목별조회’ 엑셀의 학생 성명, 학번, 영역·과목명, 기록 내용 및 점검 결과</td><td>브라우저 메모리 전용</td><td><strong>외부 전송 안 함</strong> (브라우저 내 로컬 처리 전용)</td></tr>
-                        <tr><td>API 설정</td><td>이용자 개인 Gemini API 키(<code>sangdolite_api_key</code>)</td><td>브라우저 <code>localStorage</code></td><td>제공자 미전송 (문장 생성 시 Google Gemini API 인증 헤더로만 직접 전달)</td></tr>
-                        <tr><td>접속·라이브러리 로딩</td><td>IP 주소, 요청 시각, 브라우저·기기 정보 등 일반 웹 접속 정보</td><td>정적 호스팅·CDN 로딩 시</td><td>GitHub Pages·외부 CDN에 전달 가능 (학생 기록·API 키 미포함)</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>자유 입력 내용에 개인정보가 포함되면 그 정보도 처리 및 AI 전송 대상이 될 수 있습니다.</p>
-
-            <h3>제3조 (개인정보의 처리 목적)</h3>
-            <p>다음 목적에 필요한 최소한의 범위에서만 정보를 처리하며, 목적 외로 이용하지 않습니다. 목적이 변경되는 경우 「개인정보 보호법」 제18조에 따라 사전에 고지합니다.</p>
-            <ol>
-                <li>교사가 활동·관찰 내용을 바탕으로 생활기록부 문장 초안을 작성하고 확인·수정·복사·엑셀 저장하도록 지원</li>
-                <li>교사가 불러온 나이스 학생부 파일의 기재 요령·글자 수·맞춤법·외래어·종결 어미·중복 문장·미입력 항목을 브라우저 안에서 점검하고 인쇄·PDF 저장하도록 지원</li>
-                <li>이용자 개인 Gemini API 키를 같은 브라우저에서 유지</li>
-            </ol>
-
-            <h3>제4조 (처리 및 보유 기간과 파기 절차·방법)</h3>
-            <p>제공자는 별도 서버에 개인정보를 보유하지 않습니다. 브라우저 내 보유 기간과 파기 방법은 다음과 같습니다.</p>
-            <div class="privacy-table-wrap">
-                <table>
-                    <thead><tr><th>구분</th><th>보유 기간</th><th>파기 방법</th></tr></thead>
-                    <tbody>
-                        <tr><td>문장 생성 입력·작업 상태·결과</td><td>현재 브라우저 세션(메모리) 유지 시까지 (영구 저장 없음)</td><td>새로고침하거나 탭·브라우저를 닫으면 즉시 파기(초기화)</td></tr>
-                        <tr><td>보조 점검 파일·점검 결과</td><td>열람·점검 중 브라우저 메모리 유지 시까지 (영구 저장 없음)</td><td>파일 닫기(점검 종료), 새 파일 불러오기, 새로고침·탭 종료 시 즉시 파기</td></tr>
-                        <tr><td>API 키(<code>localStorage</code>)</td><td>이용자가 삭제할 때까지 해당 브라우저에 보관</td><td>[프로그램 설정]에서 API 키 삭제, 또는 브라우저 사이트 데이터 삭제로 복구 불가능하게 삭제 (공용 PC는 사용 후 반드시 삭제)</td></tr>
-                        <tr><td>Windows 프로그램 설정(API 키, 고른 AI·모델)</td><td>이용자가 삭제할 때까지 이용자 컴퓨터의 <code>%APPDATA%\생활기록부도우미LITE</code>에 보관</td><td>[프로그램 설정]에서 API 키 삭제, 또는 프로그램을 제거할 때 함께 삭제하거나 폴더를 직접 삭제</td></tr>
-                        <tr><td>내려받은 엑셀·PDF·복사 문장</td><td>이용자 기기·학교 관리 기준에 따름</td><td>이용자가 기기에서 직접 삭제</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>브라우저의 세션 복원·캐시 기능에 따른 보관은 브라우저 설정을 따릅니다. Google 등 외부 서비스가 처리하는 자료의 보유 기간과 삭제는 해당 서비스 정책에 따르며, 화면 초기화나 탭 종료로 이미 외부에 전송된 내용이 삭제되지는 않습니다.</p>
-
-            <h3>제5조 (개인정보의 제3자 제공)</h3>
-            <p>제공자는 이용자 및 학생의 개인정보를 제3자에게 제공하지 않습니다. 다만 이용자가 ‘문장 생성하기’를 실행할 때 이용자의 지시와 이용자 개인 API 키로 브라우저에서 Google Gemini API에 직접 요청이 전송되며, 제공자는 이를 중개하거나 보관하지 않습니다.</p>
-
-            <h3>제6조 (개인정보 처리의 위탁 및 국외 이전)</h3>
-            <p>제공자는 개인정보 처리 업무를 외부 수탁자에게 위탁하여 운영자 서버에 보관하지 않습니다. 다만 정적 웹페이지 배포, 외부 라이브러리·글꼴 로딩, 이용자가 실행하는 AI 문장 생성 과정에서 아래와 같이 국외 소재 외부 서비스와 통신이 발생합니다(「개인정보 보호법」 제28조의8 제2항 고지).</p>
-            <div class="privacy-table-wrap">
-                <table>
-                    <thead><tr><th>이전받는 자(법인명·연락처)</th><th>이전 항목</th><th>국가·시기·방법</th><th>목적·보유 기간</th><th>거부 방법 및 효과</th></tr></thead>
-                    <tbody>
-                        <tr><td><strong>Google LLC</strong> (Google Gemini API · <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>)</td><td>문장 생성 요청 입력 내용, 과목·동아리명, 선택 키워드, 생성 옵션·지침</td><td>미국 등 · ‘문장 생성하기’ 클릭 시 · HTTPS 직접 전송</td><td>AI 문장 초안 생성 · 보유·학습 조건은 이용자 Google 계정 및 <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">Gemini API 약관</a> 따름</td><td>문장 생성 미이용·API 키 미등록 시 전송 안 됨 (보조 점검은 정상 이용 가능)</td></tr>
-                        <tr><td><strong>AI 구독 회사 (Windows 프로그램에서 고른 한 곳만)</strong><br>OpenAI OpCo, LLC (ChatGPT · privacy@openai.com)<br>Anthropic PBC (Claude · privacy@anthropic.com)<br>Google LLC (Gemini·안티그래비티 · googlekrsupport@google.com)</td><td>문장 생성 요청 입력 내용, 과목·동아리명, 선택 키워드, 생성 옵션·지침, IP 주소 등 접속 정보</td><td>미국 등 · Windows 프로그램에서 구독 AI를 고르고 ‘문장 생성하기’ 클릭 시 · 이용자 컴퓨터에 설치된 각 회사의 공식 프로그램이 암호화 통신으로 전송</td><td>AI 문장 초안 생성 · 보유·학습 조건은 이용자 본인의 각 회사 계정 설정과 약관에 따름</td><td>구독 AI를 고르지 않거나 문장 생성을 쓰지 않으면 전송 안 됨 (보조 점검은 정상 이용 가능)</td></tr>
-                        <tr><td><strong>GitHub, Inc.</strong> (GitHub Pages, Windows 프로그램 업데이트 · privacy@github.com)</td><td>IP 주소, 요청 시각, 브라우저·기기 정보 등 접속 로그</td><td>미국 등 · 페이지 접속 시, Windows 프로그램을 켜거나 업데이트할 때 · HTTPS 전송</td><td>정적 웹페이지·사전 제공, 새 버전 확인·설치 파일 제공 · <a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 방침</a> 따름</td><td>웹 접속 중단 시 미전송 (온라인 이용 불가, 로컬 실행 가능)</td></tr>
-                        <tr><td><strong>외부 정적 CDN</strong> (Tailwind Labs, jsDelivr · Pretendard·xlsx-js-style·jsPDF·html-to-image, UNPKG · Lucide)</td><td>IP 주소, 요청 시각, 브라우저 정보 등 정적 자원 요청 정보 (학생 기록 미포함)</td><td>미국 및 글로벌 엣지 · 화면 로딩·PDF 저장 시 · HTTPS 전송</td><td>화면 스타일·글꼴·엑셀/PDF 브라우저 도구 로딩 · 각 사업자 정책 따름</td><td>해당 도메인 차단 시 미전송 (화면 표시·엑셀/PDF 기능 제한)</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>API 사용량·요금과 Google 계정의 데이터 이용 설정은 API 키를 만든 이용자의 Google 계정 조건에 따릅니다. Google은 무료 서비스에 민감정보·기밀정보·개인정보를 제출하지 않도록 안내하고, 입력·출력이 서비스 개선 및 검토에 사용될 수 있다고 명시합니다. 이 프로그램은 API의 실제 결제·보관 설정을 화면에서 확인하지 못하므로, 입력 내용이 학습에 사용되지 않는다거나 즉시 삭제된다고 보장하지 않습니다.</p>
-            <p>개인정보를 외부로 전송하기 전에 이용자와 소속 학교는 적용되는 처리 근거와 외부 서비스 이용·국외 이전 요건을 확인해야 합니다. 이 방침의 열람은 필요한 동의나 학교의 승인 절차를 대신하지 않습니다.</p>
-            <p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">Gemini API 이용약관 및 데이터 이용 안내</a> · <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer">Google 개인정보처리방침</a></p>
-
-            <h3>제7조 (정보주체의 권리·의무 및 행사 방법)</h3>
-            <p>정보주체(교사·학생 또는 정당한 법정대리인)는 언제든지 개인정보 열람·정정·삭제·처리정지를 요구할 수 있습니다. 브라우저 내 자료는 새로고침·파일 닫기 및 [프로그램 설정]의 API 키 삭제 또는 브라우저 사이트 데이터 삭제로 즉시 직접 삭제할 수 있습니다.</p>
-            <p>프로그램 처리 구조에 관한 문의·요청은 제10조의 보호책임자 이메일로 접수할 수 있으며, 법령에 따라 지체 없이(<strong>10일 이내</strong>) 안내합니다. 다만 제공자는 이용자 기기의 파일이나 Google이 보관하는 자료를 직접 열람·삭제할 수 없으므로, 학교 업무 자료는 소속 학교 개인정보 담당자에게, 이미 전송한 자료는 Google의 절차에 따라 요청해야 합니다.</p>
-
-            <h3>제8조 (만 14세 미만 아동의 개인정보 보호)</h3>
-            <p>이 서비스는 교사 전용 도구로서 <strong>만 14세 미만 아동의 회원가입이나 직접 이용을 제공하지 않습니다.</strong> 보조 점검에서 불러오는 나이스 학생부 파일은 브라우저 메모리에서만 처리되고 외부로 전송되거나 저장되지 않습니다.</p>
-            <p>AI 문장 생성에는 학생 이름·학번 입력 칸이 없으며, 이름·학번·연락처·주소·주민등록번호·가족 정보·건강·상담·장애 등 민감하거나 학생을 알아볼 수 있는 세부사항을 제외하고 일반화된 활동만 입력해야 합니다. 이름을 빼더라도 내용 조합으로 학생을 식별할 수 있으며 프로그램은 이를 자동 탐지·제거하지 않습니다. 학교장 결재나 학교운영위원회 심의를 거쳐 학교 업무로 활용하는 경우 해당 학생 정보의 개인정보 처리자는 소속 학교이며, 교사는 학교의 지휘에 따라 필요한 근거와 절차를 확인해야 합니다.</p>
-
-            <h3>제9조 (개인정보의 안전성 확보 조치)</h3>
-            <ul>
-                <li><strong>관리적 조치</strong>: 제공자 서버 미보유·최소처리 설계 유지, 비밀정보·외부 전송 경로 정기 점검, 개인정보 미입력 안내 상시 표시.</li>
-                <li><strong>기술적 조치</strong>: 전 구간 HTTPS 암호화 통신 및 HSTS 적용, 입력·학생부 파일의 서버 미전송·비영구 메모리 처리, 맞춤법 검사의 사이트 내 로컬 사전·WebAssembly(<code>hunspell-wasm</code>) 처리, 화면 출력 시 HTML 이스케이프 적용.</li>
-                <li><strong>물리적·이용 환경 관리</strong>: 프로그램 자체에는 로그인·파일 암호화·접근 권한 관리 기능이 없으므로, 교사와 학교는 기기 잠금, 공용 PC 사용 후 API 키 삭제, 내려받은 파일의 접근·공유 범위와 파기를 관리해야 합니다. 문의 시 학생 자료가 담긴 파일·화면·로그를 공개 게시판에 올리지 마세요.</li>
-            </ul>
-
-            <h3>제9조의2 (개인정보 자동 수집 장치의 설치·운영 및 거부)</h3>
-            <p>서비스는 쿠키(Cookie) 및 방문 분석 도구(Google Analytics 등)를 사용하지 않습니다. 이용자가 입력한 API 키 보관에만 브라우저 <code>localStorage</code>를 사용하며, [프로그램 설정]의 삭제 버튼이나 브라우저 사이트 데이터 삭제로 언제든지 거부·삭제할 수 있습니다.</p>
-
-            <h3>제10조 (개인정보 보호책임자 및 권익침해 구제방법)</h3>
-            <p>개인정보 보호책임자(제공자): 이경민 (충남교육청 교사)<br>이메일: <a href="mailto:leekyunggo@ai.cne.go.kr">leekyunggo@ai.cne.go.kr</a></p>
-            <p>개인정보 침해 구제 문의: 개인정보분쟁조정위원회(1833-6972, <a href="https://www.kopico.go.kr" target="_blank" rel="noopener noreferrer">www.kopico.go.kr</a>) · 개인정보침해신고센터(118, <a href="https://privacy.kisa.or.kr" target="_blank" rel="noopener noreferrer">privacy.kisa.or.kr</a>) · 대검찰청(1301) · 경찰청(182)</p>
-
-            <h3>제11조 (개인정보 처리방침의 변경)</h3>
-            <p>이 방침은 2026년 12월 24일부터 적용됩니다(최초 시행: 2026년 11월 17일). 처리 항목, 외부 전송, 저장 방식 등 내용이 변경되면 시행 7일 전부터 프로그램 내 방침 화면과 <a href="https://cordmin.github.io/SANGDOLITE-Release/privacy.html" target="_blank" rel="noopener noreferrer">독립 공개 페이지</a>에 변경 내용과 시행일을 공지합니다.</p>
-        </div>
+    <dialog id="privacy-dialog" class="legal-dialog" aria-labelledby="privacy-title">
+        <header class="rc-guide-help-header">
+            <h2 id="privacy-title">개인정보 처리방침</h2>
+            <form method="dialog"><button class="rc-help-close" aria-label="개인정보 처리방침 닫기" autofocus><i data-lucide="x" aria-hidden="true"></i></button></form>
+        </header>
+        <iframe src="privacy.html" title="개인정보 처리방침" loading="lazy"></iframe>
     </dialog>
 
     <dialog id="license-dialog" class="legal-dialog" aria-labelledby="license-title">
@@ -440,9 +342,9 @@
     </section>
 
     <script src="js/guide-default.js?v=20261123-release-2.1.9"></script>
-    <script src="js/app.js?v=20261231-settings"></script>
-    <script src="js/record-check.js?v=20261231-settings"></script>
-    <script src="js/record-spell.js?v=20261231-settings"></script>
-    <script src="js/record-check-ui.js?v=20261231-settings"></script>
+    <script src="js/app.js?v=3.0.0"></script>
+    <script src="js/record-check.js?v=3.0.0"></script>
+    <script src="js/record-spell.js?v=3.0.0"></script>
+    <script src="js/record-check-ui.js?v=3.0.0"></script>
 </body>
 </html>

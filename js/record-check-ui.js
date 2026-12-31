@@ -310,28 +310,27 @@ function rcPrint(types) {
 }
 
 // PDF 만드는 도구는 처음 내려받을 때만 불러옴
-const RC_PDF_LIBS = ['https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js'];
+const RC_PDF_LIBS = ['vendor/jspdf-4.2.1.min.js', 'vendor/html-to-image-1.11.13.js'];
 let rcPdfLibsReady = null;
 function rcLoadPdfLibs() {
     rcPdfLibsReady ||= Promise.all(RC_PDF_LIBS.map(src => new Promise((ok, fail) => {
         const s = document.createElement('script');
         s.src = src;
         s.onload = ok;
-        s.onerror = () => fail(new Error('PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
+        s.onerror = () => fail(new Error('PDF 도구를 불러오지 못했습니다.'));
         document.head.appendChild(s);
     }))).catch(e => { rcPdfLibsReady = null; throw e; });
     return rcPdfLibsReady;
 }
 
-// PDF 그림에 넣을 Pretendard 글꼴 (표에 쓰는 굵기만). 글꼴 파일이 다른 사이트에 있어 도구가 스스로 못 읽음 → 직접 받아 끼움
-const RC_PDF_FONT = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-';
+// PDF 그림에 넣을 Pretendard 글꼴. 그림 안에서는 글꼴 파일을 따로 못 읽으므로 글로 바꿔 끼움
 let rcPdfFont = null;
 function rcPdfFontCss() {
-    rcPdfFont ||= Promise.all([[400, 'Regular'], [600, 'SemiBold'], [700, 'Bold']].map(async ([weight, name]) => {
-        const blob = await (await fetch(RC_PDF_FONT + name + '.woff2')).blob();
+    rcPdfFont ||= (async () => {
+        const blob = await (await fetch('vendor/PretendardVariable-1.3.9.woff2')).blob();
         const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
-        return `@font-face{font-family:Pretendard;font-weight:${weight};src:url(${url}) format('woff2')}`;
-    })).then(css => css.join('')).catch(e => { rcPdfFont = null; throw e; });
+        return `@font-face{font-family:Pretendard;font-weight:45 920;src:url(${url}) format('woff2')}`;
+    })().catch(e => { rcPdfFont = null; throw e; });
     return rcPdfFont;
 }
 

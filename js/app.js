@@ -684,15 +684,17 @@ async function checkAi(id) {
 
 const waitSeconds = s => new Promise(resolve => setTimeout(resolve, s * 1000));
 
-// 공식 설치 창을 띄우고 끝날 때까지 3초마다 확인
+// 공식 설치 창을 띄우고(스토어판은 공식 안내만 보여 주고) 끝날 때까지 3초마다 확인
 async function installAi(id) {
-    const { label, guide } = AI_SUBS[id];
-    try { await postJson(`/api/ai/${id}/install`); }
+    const { label, guide } = AI_SUBS[id], aiOpen = () => document.getElementById('ai-dialog').open;
+    let byHand;
+    try { byHand = (await postJson(`/api/ai/${id}/install`)).by_hand; }
     catch { return showToast('설치 창을 열지 못했습니다.', 'error'); }
-    showToast(`${label} 설치를 시작했습니다. 끝나면 알려 드립니다.`);
-    do { await checkAi(id); await waitSeconds(3); } while (aiStatus[id]?.installing);
+    if (byHand) showModal('', `<b>${label} 설치 방법</b><ol class="install-steps"><li><a href="${guide}" target="_blank" rel="noopener noreferrer">공식 설치 안내</a>를 열고 <b>Windows PowerShell</b>용 명령을 복사합니다.</li><li>키보드의 Windows 키를 누르고 <b>PowerShell</b>을 입력해 엽니다.</li><li>복사한 명령을 붙여 넣고 Enter 키를 누릅니다.</li><li>설치가 끝나면 이 창을 닫고 [로그인]을 누릅니다.</li></ol>`);
+    else showToast(`${label} 설치를 시작했습니다. 끝나면 알려 드립니다.`);
+    do { await checkAi(id); await waitSeconds(3); } while (aiStatus[id]?.installing || (byHand && !aiStatus[id]?.installed && aiOpen()));
     if (aiStatus[id]?.installed) showToast(`${label} 설치가 끝났습니다.${aiStatus[id].logged_in ? '' : ' [로그인]을 눌러 주세요.'}`);
-    else showModal('', `${label} 설치를 마치지 못했습니다.<br>인터넷 연결을 확인하고 다시 눌러 주세요.<br><a class="underline text-blue-700" href="${guide}" target="_blank" rel="noopener noreferrer">공식 설치 안내 보기</a>`, 'info');
+    else if (!byHand) showModal('', `${label} 설치를 마치지 못했습니다.<br>인터넷 연결을 확인하고 다시 눌러 주세요.<br><a class="underline text-blue-700" href="${guide}" target="_blank" rel="noopener noreferrer">공식 설치 안내 보기</a>`, 'info');
 }
 
 // 공식 로그인 창을 띄우고 로그인할 때까지 3초마다 확인 (최대 3분). 로그인은 사용자가 직접 함
@@ -751,6 +753,7 @@ function renderAiFields() {
     } else {
         html = `<label class="ai-key"><span>내 Gemini API 키 (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 발급받기</a>)</span>
             <input id="set-newkey" class="set-input" type="password" autocomplete="off" placeholder="${key ? '새 키로 바꾸려면 붙여 넣기' : 'API 키 붙여 넣기'}" onkeydown="if(event.key==='Enter') applyAi()"></label>
+        <p class="set-hint">적은 내용은 Google로 보내지니 학생 이름·학번은 넣지 마세요.</p>
         ${key ? `<div class="set-key"><span>${escapeHtml(maskKey(key))}</span><button type="button" class="set-del" aria-label="지우기" title="지우기" onclick="removeApiKey()"><i data-lucide="trash-2"></i></button></div>` : ''}`;
     }
     document.getElementById('ai-fields').innerHTML = html;

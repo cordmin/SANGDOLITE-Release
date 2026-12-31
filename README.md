@@ -108,6 +108,8 @@ python desktop/app.py
 | `download.html`, `docs/download` | 설치 안내 페이지와 그림 |
 | `desktop/app.py`, `desktop/ai_cli.py` | 창 띄우기와 구독 AI 연결 |
 | `desktop/frame.html` | 제목 줄, 업데이트, 사용 안내 |
+| `privacy.html` | 개인정보 처리방침. 프로그램 안에서도 이 파일을 보여 줌 |
+| `vendor` | 함께 넣어 둔 화면 부품과 글꼴 |
 | `js/guide-default.js` | 작성 지침 (지금 v2.1.9). 바뀐 내용은 [VERSION_HISTORY.md](VERSION_HISTORY.md) |
 | `js/record-check.js` | 보조 점검 규칙 |
 
@@ -117,11 +119,11 @@ python desktop/app.py
 python desktop/test_ai_cli.py
 ```
 
-**새 버전 내보내기** — PyInstaller와 Inno Setup 6이 필요합니다.
+**새 버전 내보내기** — PyInstaller, Inno Setup 6, Windows SDK가 필요합니다.
 
 1. `desktop/app.py`의 `APP_VERSION`을 올리고, `desktop/RELEASE_NOTES.md`에 바뀐 점을 적습니다.
-2. 아래 명령으로 `desktop/Output/SangdoLiteSetup.exe`를 만듭니다.
-3. GitHub 릴리스 `v버전`에 파일을 이름 그대로 올립니다. 쓰던 프로그램들이 새 버전을 알아봅니다.
+2. 아래 명령으로 `desktop/Output`에 `SangdoLiteSetup.exe`와 Microsoft Store용 `SangdoLite_버전.msix`를 만듭니다.
+3. GitHub 릴리스 `v버전`에 파일을 이름 그대로 올립니다. 쓰던 프로그램들이 새 버전을 알아봅니다. `.msix`는 파트너 센터에 올립니다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File desktop\build_setup.ps1

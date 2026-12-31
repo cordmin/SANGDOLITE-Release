@@ -3,7 +3,7 @@
      인터넷이 없어 바깥 부품을 못 받아도 창을 닫을 수 있게, 여기서는 css/style.css 말고 다른 것에 기대지 않는다. -->
 <style>
     body { padding-top: 38px; user-select: none; }
-    input, textarea, .excel-table td, .privacy-copy, .legal-copy { user-select: text; }
+    input, textarea, .excel-table td, .legal-copy { user-select: text; }
     #titlebar { position: fixed; inset: 0 0 auto; z-index: 100; display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 16px; border-bottom: 1px solid #475569; background: #1e293b; color: #fff; font-size: 13px; font-weight: 700; -webkit-app-region: drag; }
     #titlebar > div { display: flex; align-items: center; gap: 8px; }
     #titlebar > div + div { gap: 16px; }
@@ -91,6 +91,7 @@
     <div class="about-body">
         <p id="about-status" role="status" aria-live="polite"></p>
         <button type="button" class="dlg-btn main" autofocus onclick="checkUpdate()">업데이트 확인</button>
+        <button type="button" class="dlg-btn" onclick="reportAi()">AI 답변 신고</button>
     </div>
 </dialog>
 
@@ -172,13 +173,18 @@ function openAbout() {
     checkUpdate();
 }
 
+// 스토어 규칙(11.16): AI가 만든 글이 잘못되었을 때 알릴 곳을 프로그램 안에 둔다
+function reportAi() {
+    open(`mailto:leekyunggo@ai.cne.go.kr?subject=${encodeURIComponent('[생활기록부 도우미 LITE] AI 답변 신고')}&body=${encodeURIComponent('어떤 답변이 잘못되었거나 불쾌했는지 적어 주세요.\n(학생 이름이나 생활기록부 내용은 넣지 마세요.)\n\n')}`);
+}
+
 const askServer = async () => { try { return await (await fetch('/api/check_update')).json(); } catch (e) { return { status: 'error' }; } };
 
 async function checkUpdate() {
     byId('about-status').textContent = '업데이트를 확인하고 있습니다…';
     const res = await askServer();
     byId('about-status').textContent = res.available ? `새 버전 ${res.version}이 나왔습니다.` : {
-        latest: '현재 최신 버전입니다.', development: '개발 중인 버전은 업데이트를 확인하지 않습니다.',
+        latest: '현재 최신 버전입니다.', store: 'Microsoft Store에서 자동으로 업데이트됩니다.', development: '개발 중인 버전은 업데이트를 확인하지 않습니다.',
         error: '확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' }[res.status];
     offerUpdate(res);
 }
