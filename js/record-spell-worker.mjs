@@ -6,7 +6,7 @@ const cache = new Map();
 async function loadDictionary() {
     const [aff, dic, nouns, loanwords] = await Promise.all(['hunspell-ko/ko.aff', 'hunspell-ko/ko.dic', 'nikl-nouns/nouns.txt', 'nikl-nouns/loanwords.txt'].map(async name => {
         const response = await fetch(new URL(`../assets/${name}`, import.meta.url));
-        if (!response.ok) throw new Error('한국어 맞춤법 사전을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
+        if (!response.ok) throw new Error('한국어 맞춤법 사전을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
         return response.text();
     }));
     const dictionary = await createHunspellFromStrings(aff, dic);
@@ -58,7 +58,6 @@ function rcKnownMore(dictionary, word) {
     return false;
 }
 
-// split: 아는 말 두 개로 나눠 보기까지 함. PDF 줄바꿈 판단에서는 '생각과기억이'를 한 낱말로 보면 안 돼서 나누지 않음
 function rcKnownExtra(dictionary, word, split = true) {
     const { nouns } = dictionary;
     const stemIs = (ends, test) => ends.some(e => word.endsWith(e) && word.length - e.length >= 2 && test(word.slice(0, -e.length)));
@@ -84,12 +83,10 @@ function rcLoanLike(dictionary, word) {
     return loan(word) || [...RC_JOSA, ...RC_JOSA_MORE].some(e => word.endsWith(e) && word.length - e.length >= 2 && loan(word.slice(0, -e.length)));
 }
 
-self.onmessage = async ({ data: { id, words, exact } }) => {
+self.onmessage = async ({ data: { id, words } }) => {
     try {
         ready ||= loadDictionary().catch(error => { ready = null; throw error; });
         const dictionary = await ready;
-        // exact: 나누지 않고 사전·명사 목록에 그대로 있는 낱말만 돌려줌 (PDF 줄바꿈 띄어쓰기 판단용. '가창함'·'조형'은 알고, '생각과기억이'는 모름)
-        if (exact) return self.postMessage({ id, known: words.filter(word => dictionary.testSpelling(word) || rcKnownExtra(dictionary, word, false)) });
         const spellings = {};
         for (const word of words) {
             if (!cache.has(word)) {
@@ -103,6 +100,6 @@ self.onmessage = async ({ data: { id, words, exact } }) => {
         }
         self.postMessage({ id, spellings, loans: Object.keys(spellings).filter(word => rcLoanLike(dictionary, word)) });
     } catch (error) {
-        self.postMessage({ id, error: error.message || '한국어 맞춤법 점검 중 문제가 생겼어요.' });
+        self.postMessage({ id, error: error.message || '한국어 맞춤법 점검 중 문제가 생겼습니다.' });
     }
 };

@@ -9,11 +9,6 @@ function rcCheckSpelling(records) {
     return rcSpellAsk({ words: [...new Set(records.flatMap(rec => rcSpellWords(rec.text)))] }).then(({ spellings, loans }) => ({ spellings, loans }));
 }
 
-// 사전에 그대로 있는 낱말 모음 (PDF 줄바꿈 자리 띄어쓰기 판단용)
-function rcKnownWords(words) {
-    return rcSpellAsk({ words, exact: true }).then(data => new Set(data.known));
-}
-
 function rcSpellAsk(message) {
     if (!rcSpellWorker) {
         rcSpellWorker = new Worker('js/record-spell-worker.mjs' + (rcSpellVersion ? '?' + rcSpellVersion : ''), { type: 'module' });
@@ -25,7 +20,7 @@ function rcSpellAsk(message) {
             else pending.resolve(data);
         };
         rcSpellWorker.onerror = () => {
-            for (const pending of rcSpellPending.values()) pending.reject(new Error('맞춤법 검사 엔진을 실행하지 못했어요. 새로고침 후 다시 시도해 주세요.'));
+            for (const pending of rcSpellPending.values()) pending.reject(new Error('맞춤법 검사 엔진을 실행하지 못했습니다. 새로고침 후 다시 시도해 주세요.'));
             rcSpellPending.clear();
             rcSpellWorker.terminate();
             rcSpellWorker = null;

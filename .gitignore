@@ -1,3 +1,7 @@
 .dorms-check/private/
 .dorms-check/
 dorms-check.config.json
+__pycache__/
+desktop/build/
+desktop/dist/
+desktop/Output/

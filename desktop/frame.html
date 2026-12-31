@@ -1,0 +1,273 @@
+<!-- Windows 프로그램에서만 붙는 부분: 제목 줄, 종료 확인, 프로그램 정보, 업데이트, 사용 안내.
+     desktop/app.py 가 index.html 의 <body> 바로 뒤에 끼워 넣는다. 모양은 서논술형 채점 프로그램과 같다.
+     인터넷이 없어 바깥 부품을 못 받아도 창을 닫을 수 있게, 여기서는 css/style.css 말고 다른 것에 기대지 않는다. -->
+<style>
+    body { padding-top: 38px; user-select: none; }
+    input, textarea, .excel-table td, .privacy-copy, .legal-copy { user-select: text; }
+    #titlebar { position: fixed; inset: 0 0 auto; z-index: 100; display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 16px; border-bottom: 1px solid #475569; background: #1e293b; color: #fff; font-size: 13px; font-weight: 700; -webkit-app-region: drag; }
+    #titlebar > div { display: flex; align-items: center; gap: 8px; }
+    #titlebar > div + div { gap: 16px; }
+    #titlebar button { position: relative; -webkit-app-region: no-drag; }
+    #titlebar button::before { content: ''; position: absolute; inset: -3px; border-radius: 6px; transition: background-color .15s; }
+    #titlebar button:hover::before { background: rgb(255 255 255 / .2); }
+    #titlebar #win-close:hover::before { background: #dc2626; }
+    #titlebar svg { position: relative; width: 16px; height: 16px; }
+    #titlebar button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; border-radius: 6px; }
+    #app-version { padding: 0 6px; }
+    #btn-update { padding: 2px 8px; border-radius: 6px; background: #2563eb; font-size: 11.5px; }
+    .win-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: rgb(255 255 255 / .8); }
+    .win-line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .mobile-bar { top: 38px !important; }
+    #sidebar { transition-duration: .2s; }
+    @media (max-width: 1099px) { #sidebar { top: 38px !important; } }
+    body:has(#tour[open]) #sidebar { transition: none; }
+
+    #dlg-exit { width: fit-content; min-width: 280px; }
+    #dlg-exit .dlg-body { text-align: center; font-weight: 600; }
+    #dlg-about { width: 390px; text-align: center; }
+    .about-hero { position: relative; padding: 22px 22px 20px; background: #19263f; color: #fff; }
+    .about-hero .dlg-x { position: absolute; top: 12px; right: 15px; }
+    .about-hero img { width: 52px; height: 52px; margin: 0 auto 10px; }
+    .about-hero h2 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -.5px; }
+    .about-hero h2 span { padding: 3px 7px; border: 1px solid #ffffff24; border-radius: 5px; color: #bfd0eb; font-size: 12px; letter-spacing: 0; }
+    .about-hero p { margin-top: 9px; color: #afbed5; font-size: 12.5px; }
+    .about-body { padding: 20px 22px; border-top: 1px solid #94a3b8; background: #f8fafc; }
+    #about-status { min-height: 22px; margin-bottom: 14px; color: #263c5c; font-size: 13.5px; font-weight: 700; }
+
+    #dlg-update { width: 520px; }
+    #dlg-update .dlg-body { text-align: center; font-weight: 600; }
+    .update-vers { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; color: #94a3b8; font-size: 18px; }
+    .update-vers b { color: #1e293b; font-weight: 900; }
+    #update-notes-box { padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f1f5f9; text-align: left; }
+    #update-notes-box h4 { margin-bottom: 6px; color: #4a5565; font-size: 12.5px; font-weight: 700; }
+    #update-notes li { margin-left: 16px; list-style: disc; font-size: 13.5px; }
+    #update-message { margin-top: 12px; font-size: 13.5px; font-weight: 700; white-space: pre-line; }
+    .update-bar { height: 6px; margin-top: 16px; border-radius: 3px; background: #e2e8f0; overflow: hidden; }
+    .update-bar i { display: block; width: 35%; height: 100%; border-radius: 3px; background: #2563eb; animation: update-slide 1.1s ease-in-out infinite; }
+    @keyframes update-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+    #tour { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; color: #1e293b; }
+    #tour::backdrop { background: none; }
+    #tour > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #tour-spot { position: absolute; border-radius: 12px; box-shadow: 0 0 0 3px #60a5fa; pointer-events: none; }
+    #tour-card { position: absolute; width: 400px; padding: 18px; border: 1px solid #cbd5e1; border-radius: 18px; background: #fff; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25); word-break: keep-all; }
+    #tour-card > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #tour-title { font-size: 18px; font-weight: 700; }
+    #tour .dlg-x:not(:hover) { color: #4a5565; }
+    #tour .dlg-x:hover { background: #e2e8f0; color: #1e293b; }
+    #tour-text { margin: 8px 0 14px; font-size: 16px; font-weight: 500; line-height: 1.65; white-space: pre-line; }
+    #tour label { display: flex; align-items: center; gap: 6px; margin-right: auto; color: #4a5565; font-size: 13.5px; cursor: pointer; }
+    #tour label input { width: 16px; height: 16px; accent-color: #1e293b; }
+    #tour-step { margin-right: 6px; color: #64748b; font-size: 13px; font-weight: 700; }
+</style>
+
+<div id="titlebar" class="pywebview-drag-region">
+    <div>
+        생활기록부 도우미 LITE
+        <button type="button" id="app-version" title="프로그램 정보 및 업데이트 확인" onclick="openAbout()"></button>
+        <button type="button" id="btn-update" hidden>업데이트</button>
+    </div>
+    <div>
+        <button type="button" class="win-btn" title="사용 안내 다시 보기" aria-label="사용 안내 다시 보기" onclick="startTour()"><svg class="win-line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
+        <button type="button" class="win-btn" title="최소화" aria-label="최소화" onclick="winApi()?.minimize()"><svg class="win-line" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" class="win-btn" id="win-max" title="최대화" aria-label="최대화" onclick="winApi()?.toggle_maximize()"><svg class="win-line" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/></svg></button>
+        <button type="button" class="win-btn" id="win-close" title="닫기" aria-label="닫기" onclick="openExit()"><svg class="win-line" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+</div>
+
+<dialog id="dlg-exit" class="dlg" aria-labelledby="exit-title">
+    <div class="dlg-head" id="exit-title">프로그램 종료</div>
+    <div class="dlg-body">프로그램을 종료하시겠습니까?<br>복사하거나 내려받지 않은 문장은 사라집니다.</div>
+    <form method="dialog" class="dlg-foot"><button type="button" class="dlg-btn red" onclick="winApi()?.exit_app()">종료</button><button class="dlg-btn" autofocus>취소</button></form>
+</dialog>
+
+<dialog id="dlg-about" class="dlg" aria-label="프로그램 정보">
+    <div class="about-hero">
+        <form method="dialog"><button class="dlg-x" aria-label="닫기"><svg class="win-line" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form>
+        <img src="assets/record-pen-logo-clean-fade.png" alt="">
+        <h2>생활기록부 도우미 LITE<span id="about-version"></span></h2>
+        <p>문의: leekyunggo@ai.cne.go.kr</p>
+    </div>
+    <div class="about-body">
+        <p id="about-status" role="status" aria-live="polite"></p>
+        <button type="button" class="dlg-btn main" autofocus onclick="checkUpdate()">업데이트 확인</button>
+    </div>
+</dialog>
+
+<dialog id="dlg-update" class="dlg" aria-labelledby="update-title">
+    <div class="dlg-head"><span id="update-title">새 버전 업데이트</span><button type="button" class="dlg-x" id="update-close" aria-label="닫기" onclick="byId('dlg-update').close()"><svg class="win-line" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="dlg-body">
+        <div class="update-vers"><span id="update-from"></span>→<b id="update-to"></b></div>
+        <div id="update-notes-box"><h4>업데이트 내역</h4><ul id="update-notes"></ul></div>
+        <p id="update-message" aria-live="polite"></p>
+        <div id="update-progress" class="update-bar" role="progressbar" aria-label="업데이트 파일 받는 중" hidden><i></i></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="dlg-btn main" id="update-ok" autofocus>지금 업데이트</button><button type="button" class="dlg-btn" id="update-later" onclick="byId('dlg-update').close()">나중에</button></div>
+</dialog>
+
+<dialog id="tour" aria-labelledby="tour-title">
+    <svg aria-hidden="true"><path id="tour-mask" fill="#0F172A" fill-opacity=".78" fill-rule="evenodd"/></svg>
+    <div id="tour-spot"></div>
+    <div id="tour-card">
+        <div><h3 id="tour-title"></h3><button type="button" class="dlg-x" aria-label="닫기" onclick="byId('tour').close()"><svg class="win-line" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <p id="tour-text"></p>
+        <div>
+            <label><input type="checkbox" id="tour-hide">다시 보지 않기</label>
+            <span id="tour-step"></span>
+            <button type="button" class="dlg-btn" id="tour-prev" onclick="moveTour(-1)">이전</button>
+            <button type="button" class="dlg-btn main" id="tour-next" onclick="moveTour(1)"></button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+const byId = id => document.getElementById(id);
+const winApi = () => window.pywebview?.api;
+
+// ── 창 틀 ─────────────────────────────────────────────────────────────
+byId('app-version').textContent = byId('about-version').textContent = 'v' + APP_VERSION;
+byId('titlebar').addEventListener('dblclick', e => { if (!e.target.closest('button')) winApi()?.toggle_maximize(); });
+
+function openExit() { if (!byId('dlg-exit').open) byId('dlg-exit').showModal(); }   // 작업 표시줄이나 Alt+F4 로 닫을 때도 app.py 가 부른다
+
+window.setMaximized = maximized => {
+    byId('win-max').title = maximized ? '이전 크기로' : '최대화';
+    byId('win-max').ariaLabel = byId('win-max').title;
+    byId('win-max').firstElementChild.innerHTML = maximized ? '<path d="M8 8V4h12v12h-4"/><rect x="4" y="8" width="12" height="12"/>' : '<rect width="18" height="18" x="3" y="3" rx="3"/>';
+};
+
+// 테두리 없는 창이라 가장자리 8곳에 크기 조절 손잡이를 직접 만든다
+function mountResizeHandles() {
+    const T = 5, C = T * 2;
+    const edges = {
+        n: [`top:0;left:${T}px;right:${T}px;height:${T}px`, 'ns'], s: [`bottom:0;left:${T}px;right:${T}px;height:${T}px`, 'ns'],
+        w: [`left:0;top:${T}px;bottom:${T}px;width:${T}px`, 'ew'], e: [`right:0;top:${T}px;bottom:${T}px;width:${T}px`, 'ew'],
+        nw: [`top:0;left:0;width:${C}px;height:${C}px`, 'nwse'], ne: [`top:0;right:0;width:${C}px;height:${C}px`, 'nesw'],
+        sw: [`bottom:0;left:0;width:${C}px;height:${C}px`, 'nesw'], se: [`bottom:0;right:0;width:${C}px;height:${C}px`, 'nwse'],
+    };
+    for (const [dir, [style, cursor]] of Object.entries(edges)) {
+        const el = document.createElement('div');
+        el.style.cssText = `position:fixed;z-index:9999;${style};cursor:${cursor}-resize;-webkit-app-region:no-drag`;
+        el.addEventListener('mousedown', e => startResize(dir, e));
+        document.body.append(el);
+    }
+}
+async function startResize(dir, e) {
+    e.preventDefault();
+    const { x, y, w, h, min_w, min_h } = await winApi().get_bounds(), sx = e.screenX, sy = e.screenY;
+    const move = ev => {
+        const dx = ev.screenX - sx, dy = ev.screenY - sy;
+        const nw = Math.max(min_w, w + (dir.includes('e') ? dx : dir.includes('w') ? -dx : 0));
+        const nh = Math.max(min_h, h + (dir.includes('s') ? dy : dir.includes('n') ? -dy : 0));
+        winApi().set_bounds(dir.includes('w') ? x + w - nw : x, dir.includes('n') ? y + h - nh : y, nw, nh);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move), { once: true });
+}
+window.addEventListener('pywebviewready', () => { mountResizeHandles(); winApi().is_maximized().then(setMaximized); });
+
+// ── 프로그램 정보·업데이트 ────────────────────────────────────────────
+function openAbout() {
+    byId('dlg-about').showModal();
+    checkUpdate();
+}
+
+const askServer = async () => { try { return await (await fetch('/api/check_update')).json(); } catch (e) { return { status: 'error' }; } };
+
+async function checkUpdate() {
+    byId('about-status').textContent = '업데이트를 확인하고 있습니다…';
+    const res = await askServer();
+    byId('about-status').textContent = res.available ? `새 버전 ${res.version}이 나왔습니다.` : {
+        latest: '현재 최신 버전입니다.', development: '개발 중인 버전은 업데이트를 확인하지 않습니다.',
+        error: '확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' }[res.status];
+    offerUpdate(res);
+}
+
+// 새 버전이 있으면 제목 줄에 [업데이트] 버튼을 두고 안내 창을 띄운다
+function offerUpdate(update) {
+    byId('btn-update').hidden = !update.available;
+    byId('btn-update').onclick = () => askUpdate(update);
+    if (update.available) askUpdate(update);
+}
+
+function askUpdate({ current, version, notes = [] }) {
+    const box = byId('dlg-update');
+    if (box.open) return;
+    byId('dlg-about').close();
+    byId('update-from').textContent = current;
+    byId('update-to').textContent = version;
+    byId('update-notes').replaceChildren(...notes.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+    byId('update-notes-box').hidden = !notes.length;
+    const show = (busy, label, message) => {
+        for (const id of ['update-ok', 'update-later', 'update-close']) byId(id).disabled = busy;
+        box.closedBy = busy ? 'none' : 'closerequest';   // 받는 중에는 Esc 로도 닫히지 않는다
+        byId('update-progress').hidden = !busy;
+        byId('update-ok').textContent = label;
+        byId('update-message').textContent = message;
+    };
+    show(false, '지금 업데이트', '설치가 끝나면 프로그램이 자동으로 다시 열립니다.\n지금 화면의 문장은 사라지니 필요한 것은 먼저 복사하거나 내려받아 주세요.');
+    byId('update-ok').onclick = async () => {
+        show(true, '받는 중…', '새 버전을 받고 있습니다.\n다 받으면 프로그램이 닫히고, 설치 안내 창이 나타납니다.');
+        try {
+            const res = await postJson('/api/install_update', { version });   // 되면 곧 프로그램이 닫힌다
+            if (!res.success) throw new Error(res.error);
+        } catch (e) { show(false, '다시 시도', '업데이트를 시작하지 못했습니다. 인터넷 연결을 확인해 주세요.'); console.error('업데이트 실패', e); }
+    };
+    box.showModal();
+}
+
+// ── 사용 안내 ─────────────────────────────────────────────────────────
+const TOUR = [
+    ['[onclick^="openAi"]', 'AI 설정', '생기부 작성 도우미 AI를 선택합니다.'],
+    ['[onclick^="selArea"]', '작성 항목 선택', '생활기록부 작성 항목을 선택합니다.'],
+    ['#work-main > section', '내용 입력', '글자 수와 문장 개수를 정하고, 활동 내용을 선택합니다.'],
+    ['#run-btn', '초안 문장 생성', 'AI가 생기부 문장 초안을 생성합니다.'],
+    ['[onclick^="openCheck"]', '생활기록부 보조 점검', '작성된 생기부의 맞춤법, 기재요령 등을 점검합니다.'],
+    ['#app-version', '프로그램 정보', '현재 버전과 업데이트 여부를 확인합니다.'],
+];
+let tourStep = 0;
+
+function placeTour() {
+    const [target, title, text] = TOUR[tourStep], els = [...document.querySelectorAll(target)], pad = 4, R = 12;
+    if (innerWidth < 1100) toggleDrawer(!!els[0].closest('#sidebar'));   // 좁은 화면에서는 숨어 있는 옆 메뉴를 꺼내 보여 준다
+    const boxes = els.map(el => el.getBoundingClientRect());
+    const left = Math.min(...boxes.map(b => b.left)), top = Math.min(...boxes.map(b => b.top)), right = Math.max(...boxes.map(b => b.right)), bottom = Math.max(...boxes.map(b => b.bottom));
+    const x = left - pad, y = top - pad, w = right - left + pad * 2, h = bottom - top + pad * 2;
+    Object.assign(byId('tour-spot').style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    byId('tour-mask').setAttribute('d', `M0 0H9999V9999H0Z M${x + R} ${y}H${x + w - R}A${R} ${R} 0 0 1 ${x + w} ${y + R}V${y + h - R}A${R} ${R} 0 0 1 ${x + w - R} ${y + h}H${x + R}A${R} ${R} 0 0 1 ${x} ${y + h - R}V${y + R}A${R} ${R} 0 0 1 ${x + R} ${y}Z`);
+    byId('tour-title').textContent = title;
+    byId('tour-text').textContent = text;
+    byId('tour-step').textContent = `${tourStep + 1} / ${TOUR.length}`;
+    byId('tour-prev').hidden = !tourStep;
+    byId('tour-next').textContent = tourStep === TOUR.length - 1 ? '시작하기' : '다음';
+    const card = byId('tour-card'), beside = right + 16 + card.offsetWidth <= innerWidth - 8;   // 오른쪽에 자리가 없으면 아래에 둔다
+    card.style.left = `${beside ? right + 16 : Math.max(8, Math.min(left, innerWidth - card.offsetWidth - 8))}px`;
+    card.style.top = `${Math.max(46, Math.min(beside ? top - 8 : bottom + 16, innerHeight - card.offsetHeight - 8))}px`;
+}
+function startTour() {
+    selArea(area, document.querySelector(`[onclick^="selArea('${area}'"]`));   // 다른 화면을 보고 있었으면 문장 만들기 화면으로 돌아온다
+    tourStep = 0;
+    byId('tour-hide').checked = !!lsGet('hide_tour');
+    byId('tour').showModal();
+    placeTour();
+    byId('tour-next').focus();
+}
+function moveTour(d) {
+    tourStep += d;
+    if (tourStep >= TOUR.length) byId('tour').close();
+    else placeTour();
+}
+byId('tour').addEventListener('close', () => {
+    toggleDrawer(false);
+    if (byId('tour-hide').checked) lsSet('hide_tour', '1'); else if (lsGet('hide_tour')) lsDel('hide_tour');
+});
+window.addEventListener('resize', () => { if (byId('tour').open) placeTour(); });
+
+window.addEventListener('load', async () => {
+    await document.fonts.ready;   // 글꼴이 바뀌면 자리가 움직인다
+    if (!lsGet('hide_tour')) startTour();
+    const update = await askServer();
+    if (update.available && byId('tour').open) byId('tour').close();
+    offerUpdate(update);
+});
+</script>

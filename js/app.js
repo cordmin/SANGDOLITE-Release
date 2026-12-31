@@ -138,9 +138,10 @@ function showModal(title, msg, type = 'info') {
     // 오류 창만 그림과 제목을 보여주고, 안내 창은 문구만 보여줌
     document.getElementById('modal-icon').classList.toggle('hidden-element', type !== 'error');
     document.getElementById('modal-title').classList.toggle('hidden-element', type !== 'error');
-    document.getElementById('custom-modal').classList.remove('hidden-element');
+    const modal = document.getElementById('custom-modal');
+    if (!modal.open) modal.showModal();
 }
-function closeModal() { document.getElementById('custom-modal').classList.add('hidden-element'); }
+function closeModal() { document.getElementById('custom-modal').close(); }
 
 function showConfirm(title, message, confirmText = '나가기', preview = '') {
     const dialog = document.getElementById('confirm-dialog');
@@ -159,11 +160,13 @@ function showConfirm(title, message, confirmText = '나가기', preview = '') {
 }
 
 function translateError(errStr) {
+    const note = errStr.split('[안내] ')[1]; // Windows 프로그램이 이미 쉬운 말로 적어 준 것
+    if (note) return note;
     const err = errStr.toLowerCase();
-    if(err.includes("quota") || err.includes("429")) return "일일 AI 사용량을 초과했거나 요청이 너무 많습니다.<br>잠시 후 다시 시도해주세요.";
-    if(err.includes("network") || err.includes("통신 실패") || err.includes("fetch") || err.includes("failed to fetch")) return "Gemini API에 연결하지 못했어요. 네트워크 상태를 확인해 주세요.";
-    if(err.includes("safety") || err.includes("blocked")) return "입력하신 내용 중에 AI 안전 필터(욕설, 폭력성 등)에 걸리는 단어가 포함된 것 같습니다.<br>내용을 순화하여 다시 작성해주세요.";
-    if(err.includes("api key") || err.includes("no_api_key")) return "설정에서 내 Gemini API 키를 확인해 주세요.";
+    if(err.includes("quota") || err.includes("429")) return "일일 AI 사용량을 초과했거나 요청이 너무 많습니다.<br>잠시 후 다시 시도해 주세요.";
+    if(err.includes("network") || err.includes("통신 실패") || err.includes("fetch") || err.includes("failed to fetch")) return "Gemini API에 연결하지 못했습니다. 네트워크 상태를 확인해 주세요.";
+    if(err.includes("safety") || err.includes("blocked")) return "입력하신 내용 중에 AI 안전 필터(욕설, 폭력성 등)에 걸리는 단어가 포함된 것 같습니다.<br>내용을 순화하여 다시 작성해 주세요.";
+    if(err.includes("api key") || err.includes("no_api_key")) return "[프로그램 설정]에서 내 Gemini API 키를 확인해 주세요.";
     return `알 수 없는 오류가 발생했습니다.<br><span class="text-xs text-slate-400 mt-2 block">(${errStr})</span>`;
 }
 
@@ -295,7 +298,7 @@ function makeKeywordPair(p, n) {
 }
 
 async function runAI() {
-    if (!lsGet(LS_KEY)) { openSettings(); showModal('API 키 설정', '문장을 만들려면 내 Gemini API 키를 먼저 저장해 주세요.', 'info'); return; }
+    if (!AI_SUBS[aiSource()] && !lsGet(LS_KEY)) { openAi(); showToast(DESKTOP ? '문장을 만들 AI를 먼저 연결해 주세요.' : '문장을 만들려면 내 Gemini API 키를 먼저 넣어 주세요.'); return; }
     let cases = "";
     if (area === '자율' || area === '진로') {
         if (selectedAutonomyBadges.length === 0) {
@@ -370,7 +373,7 @@ async function runAI() {
         };
 
         try {
-            const res = await callGemini(payload);
+            const res = await (AI_SUBS[aiSource()] ? callSubscription(payload) : callGemini(payload));
 
             clearInterval(progressInterval);
 
@@ -386,7 +389,7 @@ async function runAI() {
                 loadBar.style.width = currentProgress + '%';
                 loadPercent.innerText = currentProgress + '%';
 
-                if (!res.success || cleanItems.length !== chunk.sentenceCount) throw new Error(res.error || `요청한 ${chunk.sentenceCount}개 중 ${cleanItems.length}개만 생성됐어요. 생성 개수를 줄여 다시 시도해 주세요.`);
+                if (!res.success || cleanItems.length !== chunk.sentenceCount) throw new Error(res.error || `요청한 ${chunk.sentenceCount}개 중 ${cleanItems.length}개만 생성됐습니다. 생성 개수를 줄여 다시 시도해 주세요.`);
             } else {
                 throw new Error(res.error || "AI 생성 오류가 발생했습니다.");
             }
@@ -400,7 +403,7 @@ async function runAI() {
                 rawGeneratedText = accumulatedText.trim();
                 renderTable(allResults);
             }
-            showModal('생성 실패', `요청한 ${sentenceCount}개 중 ${completedCount}개를 생성했습니다.${allResults.length ? '<br>완성된 문단은 결과 표에 보관했어요.' : ''}<br><br>${translateError(escapeHtml(err.toString()))}`, 'error');
+            showModal('생성 실패', `요청한 ${sentenceCount}개 중 ${completedCount}개를 생성했습니다.${allResults.length ? '<br>완성된 문단은 결과 표에 보관했습니다.' : ''}<br><br>${translateError(escapeHtml(err.toString()))}`, 'error');
             return;
         }
     }
@@ -472,7 +475,7 @@ async function copyGeneratedParagraph(text, button) {
     }
     button.disabled = false;
     if (!copied) {
-        showToast('복사하지 못했어요. 문장을 선택한 뒤 Ctrl+C로 복사해 주세요.', 'error');
+        showToast('복사하지 못했습니다. 문장을 선택한 뒤 Ctrl+C로 복사해 주세요.', 'error');
         return;
     }
     button.innerHTML = '<i data-lucide="check" aria-hidden="true"></i><span>완료</span>';
@@ -560,21 +563,29 @@ function exportExcel(tableId, fileName) {
 }
 
 const LS_KEY = 'sangdolite_api_key';
-const LS_MODEL = 'sangdolite_model';
-const DEFAULT_MODEL = 'gemini-flash-lite-latest'; // 구글이 늘 최신 Flash-Lite로 연결해 주는 이름
+const GEMINI_MODEL = 'gemini-flash-lite-latest'; // 구글이 늘 최신 Flash-Lite로 연결해 주는 이름
 
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+// Windows 프로그램(desktop/app.py)이 넣어 주는 설정. 웹에서는 null이고 이 브라우저(localStorage)에 보관함
+const DESKTOP = window.DESKTOP_SETTINGS || null;
+const KEPT_IN = DESKTOP ? '이 컴퓨터' : '이 브라우저';
+const postJson = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); });
+let desktopSaving = Promise.resolve();
+function saveDesktop() {
+    const now = { ...DESKTOP };
+    desktopSaving = desktopSaving.then(() => postJson('/api/settings', now)).catch(() => showToast('설정을 저장하지 못했습니다.', 'error'));
+    return true;
+}
+
+function lsGet(k) { if (DESKTOP) return DESKTOP[k] ?? null; try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { if (DESKTOP) { DESKTOP[k] = v; return saveDesktop(); } try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { if (DESKTOP) { delete DESKTOP[k]; saveDesktop(); return; } try { localStorage.removeItem(k); } catch (e) {} }
 
 // 지침에 학생 자료를 채워 AI에게 보낼 글을 만든다
 function buildPrompt(data) {
-    const guide = GUIDE_DEFAULT; // 지침은 js/guide-default.js 그대로 사용
-    const P = guide.parts;
-    const order = guide.order[data.area === '행동특성' ? 'behavior' : 'general'];
-    const [introKey, ...ruleKeys] = order;
-    const rules = ruleKeys.map((key, i) => `${i + 1}. ${P[key].title}\n${P[key].body}`).join('\n\n');
-    const text = `${P[introKey].body}
+    const [introKey, ...ruleKeys] = GUIDE_DEFAULT.order[data.area === '행동특성' ? 'behavior' : 'general'];
+    const rules = ruleKeys.map((key, i) => `${i + 1}. ${GUIDE_DEFAULT.parts[key].title}\n${GUIDE_DEFAULT.parts[key].body}`).join('\n\n');
+    const text = `${GUIDE_DEFAULT.parts[introKey].body}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [작성 규칙] 번호가 앞설수록 중요하며, 규칙이 서로 부딪히면 앞 번호를 따를 것.
@@ -594,8 +605,8 @@ ${rules}`;
     return text.replace(/\{(생성 문단 개수|생성 글자 수|최소 글자 수|영역|과목|좋은태도|아쉬운태도|입력내용)\}/g, (_, k) => String(vals[k]));
 }
 
-async function askGemini(model, key, prompt) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+async function askGemini(key, prompt) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
@@ -614,15 +625,7 @@ async function askGemini(model, key, prompt) {
 async function callGemini(data) {
     const key = lsGet(LS_KEY);
     if (!key) return { success: false, error: 'NO_API_KEY' };
-    let model = lsGet(LS_MODEL) || DEFAULT_MODEL;
-    const prompt = buildPrompt(data);
-    let { status, json } = await askGemini(model, key, prompt);
-    // 고른 모델이 없어졌으면 기본 모델로 한 번 다시 시도
-    const msg = (json.error && json.error.message) || '';
-    if ((status === 404 || msg.includes('not found') || msg.includes('no longer available')) && model !== DEFAULT_MODEL) {
-        model = DEFAULT_MODEL;
-        ({ status, json } = await askGemini(model, key, prompt));
-    }
+    const { status, json } = await askGemini(key, buildPrompt(data));
     const cand = json.candidates && json.candidates[0];
     const parts = cand && cand.content && cand.content.parts;
     if (status === 200 && parts && parts.length) {
@@ -630,7 +633,7 @@ async function callGemini(data) {
         // 길이 제한으로 중간에 멈췄으면 마지막(끊긴) 문장은 빼고 돌려줌
         if (cand.finishReason === 'MAX_TOKENS') {
             const lines = text.split('\n'); lines.pop(); text = lines.join('\n').trim();
-            return { success: false, partial: true, result: text, error: '출력 한도에 도달해 요청한 개수를 모두 생성하지 못했어요. 생성 글자 수나 개수를 줄여 다시 시도해 주세요.' };
+            return { success: false, partial: true, result: text, error: '출력 한도에 도달해 요청한 개수를 모두 생성하지 못했습니다. 생성 글자 수나 개수를 줄여 다시 시도해 주세요.' };
         }
         if (text) return { success: true, result: text };
     }
@@ -639,89 +642,149 @@ async function callGemini(data) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 설정 창: 사이드바 아래 버튼을 누르면 위로 뜨는 작은 창 (내 API 키·모델만)
+// 구독 AI 연결 (Windows 프로그램 전용): 이 컴퓨터에 깔린 AI 회사의 공식 프로그램에 desktop/ai_cli.py 가 글을 넘기고 답을 받아 옴
 // ─────────────────────────────────────────────────────────────
-const MODEL_SUGGESTIONS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-pro'];
-const MODEL_CUSTOM = '__custom'; // 목록에 없는 모델을 직접 적을 때
-let settingsModel = '';    // 고르는 중인 모델 ('' = 기본)
-let settingsCustom = '';
+const AI_SUBS = {
+    codex: { label: 'ChatGPT(코덱스)', company: 'OpenAI', model: 'gpt-6.1-terra', guide: 'https://learn.chatgpt.com/docs/codex/cli#getting-started' },
+    claude: { label: 'Claude(코드)', company: 'Anthropic', model: 'sonnet', guide: 'https://code.claude.com/docs/ko/setup#install-claude-code' },
+    antigravity: { label: 'Gemini(안티그래비티)', company: 'Google', model: 'gemini-helium', guide: 'https://antigravity.google/docs/cli' }
+};
+const AI_EFFORTS = { low: '낮음', medium: '보통 (추천)', high: '높음', xhigh: '매우높음' }; // 추론 정도
+const aiStatus = {}; // { codex: { installing, installed, logged_in, models: [[이름표, 화면 이름, 추론 정도들]] } } 확인 전에는 비어 있음
+
+const aiSource = () => (DESKTOP && lsGet('ai_source')) || 'api';
+
+// 고른 모델이 목록에서 없어졌으면 같은 종류의 새 모델로, 그것도 없으면 가운데 모델로
+function aiModelOf(id, picked = lsGet('ai_model_' + id)) {
+    const model = picked || AI_SUBS[id].model, models = aiStatus[id]?.models || [];
+    if (!models.length || models.some(m => m[0] === model)) return model;
+    const kind = m => m.split('-').pop();
+    return (models.find(m => kind(m[0]) === kind(model)) || models[models.length >> 1])[0];
+}
+
+// 화면에 보일 모델 이름. 목록을 아직 못 받았으면 이름표로 만듦 (gemini-helium → Gemini Helium)
+const aiModelName = (id, model) => aiStatus[id]?.models?.find(m => m[0] === model)?.[1]
+    || (id === 'claude' ? `claude-${model}` : model).replaceAll('-', ' ').replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/^Gpt /, 'GPT-');
+
+function aiEffortOf(id, model, picked = lsGet('ai_effort')) {
+    const can = aiStatus[id]?.models?.find(m => m[0] === model)?.[2] || Object.keys(AI_EFFORTS);
+    return can.includes(picked) ? picked : can.includes('medium') ? 'medium' : can[0];
+}
+
+function callSubscription(data) {
+    const id = aiSource(), model = aiModelOf(id);
+    return postJson(`/api/ai/${id}/ask`, { prompt: buildPrompt(data), model, effort: aiEffortOf(id, model) });
+}
+
+async function checkAi(id) {
+    try { aiStatus[id] = await (await fetch(`/api/ai/${id}`)).json(); }
+    catch { return; }
+    renderAiState(id);
+}
+
+const waitSeconds = s => new Promise(resolve => setTimeout(resolve, s * 1000));
+
+// 공식 설치 창을 띄우고 끝날 때까지 3초마다 확인
+async function installAi(id) {
+    const { label, guide } = AI_SUBS[id];
+    try { await postJson(`/api/ai/${id}/install`); }
+    catch { return showToast('설치 창을 열지 못했습니다.', 'error'); }
+    showToast(`${label} 설치를 시작했습니다. 끝나면 알려 드립니다.`);
+    do { await checkAi(id); await waitSeconds(3); } while (aiStatus[id]?.installing);
+    if (aiStatus[id]?.installed) showToast(`${label} 설치가 끝났습니다.${aiStatus[id].logged_in ? '' : ' [로그인]을 눌러 주세요.'}`);
+    else showModal('', `${label} 설치를 마치지 못했습니다.<br>인터넷 연결을 확인하고 다시 눌러 주세요.<br><a class="underline text-blue-700" href="${guide}" target="_blank" rel="noopener noreferrer">공식 설치 안내 보기</a>`, 'info');
+}
+
+// 공식 로그인 창을 띄우고 로그인할 때까지 3초마다 확인 (최대 3분). 로그인은 사용자가 직접 함
+async function loginAi(id) {
+    try { await postJson(`/api/ai/${id}/login`); }
+    catch { return showToast('로그인 창을 열지 못했습니다.', 'error'); }
+    showToast(`열린 창에서 ${AI_SUBS[id].label}에 로그인해 주세요.`);
+    for (let n = 0; n < 60 && !aiStatus[id]?.logged_in; n++) { await waitSeconds(3); await checkAi(id); }
+}
 
 function escapeHtml(text) {
     return text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function openSettings() {
-    toggleDrawer(true); // 휴대폰에선 서랍을 열어 창이 보이게 (넓은 화면에선 영향 없음)
-    const m = lsGet(LS_MODEL) || '';
-    const known = !m || MODEL_SUGGESTIONS.includes(m);
-    settingsModel = known ? m : MODEL_CUSTOM;
-    settingsCustom = known ? '' : m;
-    document.getElementById('settings-pop').classList.remove('hidden-element');
-    renderSettings();
+// ─────────────────────────────────────────────────────────────
+// '프로그램 설정'을 누르면 뜨는 AI 연결 창 (웹에서는 내 API 키 칸만 보임)
+// ─────────────────────────────────────────────────────────────
+let aiDraft = { source: 'api', models: {}, effort: null }; // 창에서 고르는 중인 AI. [적용]을 눌러야 쓰임
+
+function openAi() {
+    aiDraft = { source: aiSource(), models: {}, effort: lsGet('ai_effort') };
+    renderAi();
+    document.getElementById('ai-dialog').showModal();
+    if (DESKTOP) Object.keys(AI_SUBS).forEach(checkAi); // 그사이 로그인했거나 풀렸을 수 있음
 }
 
-function closeSettings() {
-    document.getElementById('settings-pop').classList.add('hidden-element');
+function renderAi() {
+    document.getElementById('ai-options').innerHTML = !DESKTOP ? '' : [...Object.entries(AI_SUBS).map(([id, s]) => [id, s.label]), ['api', 'Gemini API 키']].map(([id, label]) =>
+        `<label><input type="radio" name="ai-source"${id === aiDraft.source ? ' checked' : ''} onchange="aiDraft.source = '${id}'; renderAiFields()">${label}<span id="ai-state-${id}">${id === 'api' && lsGet(LS_KEY) ? '<b>✔ 저장됨</b>' : ''}</span></label>`).join('');
+    if (DESKTOP) Object.keys(AI_SUBS).forEach(renderAiState);
+    renderAiFields();
 }
 
-function toggleSettings() {
-    document.getElementById('settings-pop').classList.contains('hidden-element') ? openSettings() : closeSettings();
+// 연결 상태 한 칸만 새로 그림 (적던 API 키가 지워지지 않게 창 전체는 다시 그리지 않음)
+function renderAiState(id) {
+    const box = document.getElementById('ai-state-' + id), st = aiStatus[id];
+    if (!box) return;
+    box.innerHTML = !st ? '확인 중…' : st.logged_in ? '<b>✔ 연결됨</b>'
+        : st.installed ? `<button type="button" onclick="event.preventDefault(); loginAi('${id}')">로그인</button>`
+        : st.installing ? '설치 중…' : `<button type="button" onclick="event.preventDefault(); installAi('${id}')">설치하기</button>`;
+    if (id === aiDraft.source) renderAiFields();
 }
 
-function keepModelDraft() {
-    const m = document.getElementById('set-model');
-    const c = document.getElementById('set-model-custom');
-    if (m) settingsModel = m.value;
-    if (c) settingsCustom = c.value.trim();
-}
-
-function renderSettings() {
-    const key = lsGet(LS_KEY);
-    const isCustom = settingsModel === MODEL_CUSTOM;
-    document.getElementById('settings-pop').innerHTML = `
-        <div class="pop-head"><span>API 설정</span><button type="button" class="set-del" aria-label="닫기" onclick="closeSettings()"><i data-lucide="x"></i></button></div>
-        <label class="pop-label">내 API 키</label>
-        ${key ? `<div class="set-key"><span>${escapeHtml(key.slice(0, 4) + '…' + key.slice(-4))}</span><button type="button" class="set-del" aria-label="지우기" title="지우기" onclick="removeApiKey()"><i data-lucide="trash-2"></i></button></div>` : ''}
-        <input id="set-newkey" class="set-input" type="password" autocomplete="off" placeholder="${key ? '새 키로 바꾸려면 붙여 넣기' : 'Gemini API 키 붙여 넣기'}" onkeydown="if(event.key==='Enter') saveSettings()">
-        <p class="set-hint">이 브라우저에만 저장돼요 · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 발급받기</a></p>
-        <label class="pop-label mt-3">AI 모델</label>
-        <select id="set-model" class="nice-select set-input" onchange="keepModelDraft(); renderSettings()">
-            <option value="">기본 (${DEFAULT_MODEL.replace("gemini-", "")})</option>
-            ${MODEL_SUGGESTIONS.filter(m => m !== DEFAULT_MODEL).map(m => `<option value="${m}"${m === settingsModel ? ' selected' : ''}>${m}</option>`).join('')}
-            <option value="${MODEL_CUSTOM}"${isCustom ? ' selected' : ''}>직접 입력</option>
-        </select>
-        ${isCustom ? `<input id="set-model-custom" class="set-input mt-2" placeholder="모델 이름" value="${escapeHtml(settingsCustom)}">` : ''}
-        <button type="button" class="pop-save" onclick="saveSettings()">저장</button>`;
+function renderAiFields() {
+    const id = aiDraft.source, key = lsGet(LS_KEY);
+    const option = (value, label, now) => `<option value="${escapeHtml(value)}"${value === now ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+    let html;
+    if (AI_SUBS[id]) {
+        const model = aiModelOf(id, aiDraft.models[id] || undefined), models = aiStatus[id]?.models || [];
+        const efforts = models.find(m => m[0] === model)?.[2] || Object.keys(AI_EFFORTS);
+        html = `<div class="ai-pair">
+            <label>AI 모델<select class="nice-select set-input" onchange="aiDraft.models['${id}'] = this.value; renderAiFields()">${(models.length ? models : [[model, aiModelName(id, model)]]).map(m => option(m[0], m[1], model)).join('')}</select></label>
+            <label>추론 정도<select class="nice-select set-input" onchange="aiDraft.effort = this.value">${Object.keys(AI_EFFORTS).filter(e => efforts.includes(e)).map(e => option(e, AI_EFFORTS[e], aiEffortOf(id, model, aiDraft.effort))).join('')}</select></label>
+        </div>
+        <p class="set-hint">구독 중인 요금제 사용량이 차감됩니다. 적은 내용은 ${AI_SUBS[id].company}로 보내지니 학생 이름·학번은 넣지 마세요.</p>`;
+    } else {
+        html = `<label class="ai-key"><span>내 Gemini API 키 (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 발급받기</a>)</span>
+            <input id="set-newkey" class="set-input" type="password" autocomplete="off" placeholder="${key ? '새 키로 바꾸려면 붙여 넣기' : 'API 키 붙여 넣기'}" onkeydown="if(event.key==='Enter') applyAi()"></label>
+        ${key ? `<div class="set-key"><span>${escapeHtml(maskKey(key))}</span><button type="button" class="set-del" aria-label="지우기" title="지우기" onclick="removeApiKey()"><i data-lucide="trash-2"></i></button></div>` : ''}`;
+    }
+    document.getElementById('ai-fields').innerHTML = html;
     lucide.createIcons();
 }
 
+const maskKey = key => key.slice(0, 4) + '…' + key.slice(-4);
+
 async function removeApiKey() {
-    if (!await showConfirm('API 키를 지울까요?', '이 브라우저에 저장된 API 키를 삭제합니다.', '키 삭제')) return;
-    keepModelDraft();
+    if (!await showConfirm('API 키를 지우시겠습니까?', `${KEPT_IN}에 저장된 API 키를 삭제합니다.`, '키 삭제')) return;
     lsDel(LS_KEY);
-    renderSettings();
+    renderAi();
 }
 
-function saveSettings() {
-    keepModelDraft();
-    const newKey = (document.getElementById('set-newkey').value || '').trim();
-    if (newKey && (/[\s,]/.test(newKey) || newKey.length < 20)) return showModal('', '키 모양이 이상해요.<br>띄어쓰기 없이 키 전체를 붙여 넣어 주세요.', 'info');
-    const model = settingsModel === MODEL_CUSTOM ? settingsCustom : settingsModel;
-    if (settingsModel === MODEL_CUSTOM && !/^[A-Za-z0-9._\-]{3,80}$/.test(model)) return showModal('', '모델 이름을 확인해 주세요.', 'info');
-    if (newKey && !lsSet(LS_KEY, newKey)) return showModal('저장 실패', '이 브라우저에 저장하지 못했어요.<br>시크릿 창이면 일반 창에서 열어 주세요.', 'error');
-    if (model) lsSet(LS_MODEL, model); else lsDel(LS_MODEL);
-    if (!lsGet(LS_KEY)) { renderSettings(); return showModal('', '문장을 만들려면 API 키를 넣어 주세요.', 'info'); }
-    closeSettings();
-    toggleDrawer(false);
-    showModal('', '저장했어요.<br>이제 문장을 만들 수 있어요.', 'info');
+function applyAi() {
+    const id = aiDraft.source;
+    if (AI_SUBS[id]) {
+        if (aiStatus[id] && !aiStatus[id].logged_in) return showToast(`${AI_SUBS[id].label} ${aiStatus[id].installed ? '로그인' : '설치'}부터 해 주세요.`, 'error');
+        const model = aiModelOf(id, aiDraft.models[id] || undefined);
+        lsSet('ai_model_' + id, model);
+        lsSet('ai_effort', aiEffortOf(id, model, aiDraft.effort));
+    } else {
+        const newKey = document.getElementById('set-newkey').value.trim();
+        if (newKey && (/[\s,]/.test(newKey) || newKey.length < 20)) return showToast('키 형식이 올바르지 않습니다. 띄어쓰기 없이 키 전체를 붙여 넣어 주세요.', 'error');
+        if (!newKey && !lsGet(LS_KEY)) return showToast('API 키를 넣어 주세요.', 'error');
+        if (newKey && !lsSet(LS_KEY, newKey)) return showModal('저장 실패', '이 브라우저에 저장하지 못했습니다.<br>시크릿 창이면 일반 창에서 열어 주세요.', 'error');
+    }
+    if (DESKTOP) lsSet('ai_source', id);
+    document.getElementById('ai-dialog').close();
+    showToast('적용했습니다. 이제 문장을 만들 수 있습니다.');
 }
 
-// 설정 창 바깥을 누르면 닫힘
-document.addEventListener('click', e => {
-    const pop = document.getElementById('settings-pop');
-    if (pop.classList.contains('hidden-element') || pop.contains(e.target) || e.target.closest('[data-settings-toggle]')) return;
-    closeSettings();
-});
+if (AI_SUBS[aiSource()]) checkAi(aiSource()); // 새 모델이 나왔는지 미리 확인
+if (!DESKTOP) lsDel('sangdolite_model'); // 모델을 직접 고르던 때 저장한 값
 
 // 휴대폰·태블릿: 버거 버튼으로 사이드바 서랍 열고 닫기
 function toggleDrawer(open) {

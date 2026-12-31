@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>생활기록부 도우미 LITE 내려받기</title>
+<meta name="description" content="생활기록부 도우미 LITE가 Windows 프로그램으로 바뀌었습니다. 설치 파일을 내려받아 사용합니다.">
+<meta property="og:title" content="생활기록부 도우미 LITE가 Windows 프로그램으로 바뀌었습니다">
+<meta property="og:description" content="설치 파일을 내려받아 사용합니다. 구독 중인 ChatGPT, Claude, Gemini를 바로 연결할 수 있습니다.">
+<meta property="og:image" content="https://cordmin.github.io/SANGDOLITE-Release/docs/readme/thumbnail.png">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!-- 웹 주소로 들어온 분을 설치 파일로 안내하는 페이지. 모양은 프로그램 화면(남색 바탕 + 둥근 판 + 남색 이름표)을 따른다. -->
+<style>
+:root { --night: #0f172a; --navy: #18243c; --arc: #1c3470; --slate: #334155; --ink: #1e293b; --body: #475569; --line: #cbd5e1; --paper: #f8fafc; --blue: #2563eb; --gold: #e0a93b; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { padding: 14px; background: var(--night); color: var(--ink); font: 500 17px/1.7 Pretendard, 'Malgun Gothic', sans-serif; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img, svg { display: block; }
+:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; border-radius: 6px; }
+.panel { position: relative; max-width: 1320px; margin: 0 auto 14px; padding: 64px; border-radius: 22px; background: #fff; }
+.navy { isolation: isolate; overflow: hidden; background: var(--navy); color: #f8fafc; }
+.navy::before, .navy::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; }
+
+/* 첫 화면 */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 60px; min-height: min(760px, calc(100vh - 28px)); padding: 88px 64px 64px; }
+.hero::before { width: 900px; height: 900px; left: 38%; top: -520px; background: #1d2c4b; }
+.hero::after { width: 760px; height: 760px; right: -260px; bottom: -420px; background: var(--arc); }
+.brand { position: absolute; left: 64px; top: 32px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.brand sup { margin-left: 3px; font-size: 10px; font-weight: 600; letter-spacing: .08em; vertical-align: 6px; }
+.links { position: absolute; right: 64px; top: 32px; display: flex; gap: 22px; font-size: 14.5px; color: #b6c4da; }
+.links a { text-decoration: none; }
+.links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+h1 { font-size: clamp(36px, 3.5vw, 50px); font-weight: 800; line-height: 1.32; letter-spacing: -.035em; }
+.inked { position: relative; display: inline-block; white-space: nowrap; }
+.inked svg { position: absolute; left: 0; bottom: -.1em; width: 100%; height: .24em; overflow: visible; clip-path: inset(-10px); animation: draw 1.3s .45s cubic-bezier(.5, .05, .25, 1) backwards; }
+.inked path { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.inked img { position: absolute; left: 100%; bottom: 0; width: 1.5em; height: 1.5em; max-width: none; transform: translate(-14.4%, 13%); animation: write 1.3s .45s cubic-bezier(.5, .05, .25, 1) backwards; }
+@keyframes draw { from { clip-path: inset(-10px 100% -10px -10px); } }
+@keyframes write { from { left: 0; } }
+.lead { max-width: 440px; margin: 30px 0 34px; color: #c9d5e8; font-size: 18.5px; line-height: 1.75; }
+.get { display: inline-flex; align-items: center; gap: 12px; min-height: 62px; padding: 0 30px; border-radius: 14px; background: var(--blue); color: #fff; font-size: 19px; font-weight: 700; text-decoration: none; box-shadow: 0 14px 34px rgb(37 99 235 / .38); transition: background-color .15s, transform .1s; }
+.get:hover { background: #1d4ed8; }
+.get:active { transform: scale(.98); }
+.get svg { width: 22px; height: 22px; }
+.note { margin-top: 16px; color: #a9b8d0; font-size: 15px; }
+.note a { color: #fff; font-weight: 700; text-underline-offset: 4px; }
+.shots { position: relative; padding-bottom: 60px; }
+.window { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 40px 90px rgb(2 6 23 / .6); }
+.dialog { position: absolute; left: -22px; bottom: 0; width: 41%; height: auto; border-radius: 5.3% / 4.6%; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 30px 70px rgb(2 6 23 / .62); }
+
+/* 이름표가 붙은 상자: 프로그램의 '1. 문장 생성 옵션' 상자와 같은 모양 */
+h2 { width: fit-content; padding: 9px 22px; border-radius: 13px 13px 0 0; background: var(--slate); color: #fff; font-size: 18px; font-weight: 700; line-height: 1.5; }
+.box { border: 1px solid var(--slate); border-radius: 0 16px 16px 16px; overflow: hidden; }
+
+/* 하던 일은 그대로 */
+.same { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: center; gap: 56px; padding-block: 56px; }
+.same h3 { font-size: 32px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; }
+.same p { margin-top: 16px; color: var(--body); }
+.same img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgb(15 23 42 / .16); }
+
+/* 설치 방법 */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; }
+.steps li { display: flex; flex-direction: column; padding: 32px 30px 34px; }
+.steps li + li { border-left: 1px solid var(--line); }
+.steps b { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.steps b i { margin-right: 9px; color: var(--blue); font-style: normal; }
+.steps p { margin: 8px 0 24px; color: var(--body); font-size: 16px; }
+.art { display: flex; align-items: center; justify-content: center; height: 216px; margin-top: auto; border-radius: 12px; background: #eff4fa; overflow: hidden; }
+.file { display: flex; align-items: center; gap: 14px; padding: 16px 22px 16px 16px; border-radius: 12px; background: #fff; box-shadow: 0 10px 28px rgb(15 23 42 / .13); font-size: 15.5px; font-weight: 700; line-height: 1.45; }
+.file img { width: 46px; height: 46px; padding: 5px; border-radius: 10px; background: var(--navy); }
+.file span { display: block; color: #64748b; font-size: 13.5px; font-weight: 500; }
+.guard { width: 268px; padding: 20px 22px; background: #1a5fb4; color: #fff; font-size: 13px; line-height: 1.6; box-shadow: 0 10px 28px rgb(15 23 42 / .22); }
+.guard strong { display: block; margin-bottom: 8px; font-size: 18px; font-weight: 500; }
+.guard u { display: inline-block; margin-top: 6px; padding: 1px 6px; border-radius: 5px; box-shadow: 0 0 0 2.5px #fbbf24; font-weight: 700; text-underline-offset: 3px; }
+.guard em { display: block; width: fit-content; margin: 12px 0 0 auto; padding: 4px 26px; border: 1px solid #fff; box-shadow: 0 0 0 2.5px #fbbf24; font-style: normal; font-weight: 700; }
+.art .pick { align-self: flex-start; width: 272px; height: auto; margin-top: 20px; border-radius: 15px; box-shadow: 0 10px 28px rgb(15 23 42 / .2); }
+
+/* 남아 있는 API 키 */
+.key { display: flex; align-items: center; gap: 14px; padding-block: 30px; background: #fffbeb; }
+.key[hidden] { display: none; }
+.key p { margin-right: auto; }
+.key b { display: block; font-size: 18px; font-weight: 800; }
+.key button { flex-shrink: 0; min-height: 46px; padding: 0 20px; border: 1px solid #94a3b8; border-radius: 11px; background: #fff; color: var(--ink); font: 700 15.5px Pretendard, 'Malgun Gothic', sans-serif; cursor: pointer; }
+.key button:hover { background: #f1f5f9; }
+.key .red { border-color: #b94646; background: #b94646; color: #fff; }
+.key .red:hover { background: #953636; }
+
+/* 알아 두실 점 */
+.facts { display: grid; grid-template-columns: 1fr 1fr; }
+.facts div { padding: 28px 30px; }
+.facts div:nth-child(even) { border-left: 1px solid var(--line); }
+.facts div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.facts dt { font-size: 18px; font-weight: 800; }
+.facts dd { margin-top: 6px; color: var(--body); font-size: 16px; }
+.facts a { color: #1d4ed8; font-weight: 700; text-underline-offset: 3px; }
+
+.last { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding-block: 52px; }
+.last::before { display: none; }
+.last::after { width: 460px; height: 460px; right: -120px; bottom: -330px; background: var(--arc); }
+.last strong { font-size: 28px; font-weight: 800; line-height: 1.45; letter-spacing: -.03em; }
+footer { padding: 12px 8px 22px; color: #94a3b8; font-size: 14px; text-align: center; }
+
+@media (max-width: 1080px) {
+    .panel { padding: 44px 36px; }
+    .hero { grid-template-columns: 1fr; gap: 48px; padding: 104px 36px 48px; }
+    .brand { left: 36px; } .links { right: 36px; }
+    .dialog { left: 14px; }
+    .same { grid-template-columns: 1fr; gap: 32px; }
+    .steps { grid-template-columns: 1fr; }
+    .steps li + li { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+    body { padding: 8px; font-size: 16px; }
+    .panel { margin-bottom: 8px; padding: 30px 18px; border-radius: 18px; }
+    .hero { padding: 92px 22px 36px; }
+    .brand { left: 22px; top: 24px; } .links { right: 22px; top: 25px; gap: 14px; }
+    .links a:first-child { display: none; }
+    .links a { padding: 4px 0; margin: -4px 0; }
+    h1 { font-size: clamp(24px, 8vw, 40px); }
+    .inked img { width: 1.3em; height: 1.3em; }
+    .lead { margin: 24px 0 28px; font-size: 17px; }
+    .get { width: 100%; justify-content: center; padding: 0 18px; }
+    .shots { padding-bottom: 70px; } .dialog { left: auto; right: -6px; width: 52%; }
+    .same h3 { font-size: 26px; }
+    .steps li { padding: 26px 20px; }
+    .key { flex-wrap: wrap; } .key button { flex: 1; }
+    .facts { grid-template-columns: 1fr; } .facts div { padding: 22px 20px; border-left: 0 !important; } .facts div + div { border-top: 1px solid var(--line); }
+    .last { flex-direction: column; align-items: stretch; } .last strong { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .inked svg, .inked img { animation: none; } }
+</style>
+</head>
+<body>
+<header class="panel navy hero">
+    <div class="brand">생활기록부 도우미<sup>LITE</sup></div>
+    <nav class="links" aria-label="바로 가기"><a href="#install">설치 방법</a><a href="privacy.html">개인정보 처리방침</a></nav>
+    <div>
+        <h1>생활기록부 도우미가<br><span class="inked">Windows 프로그램으로<svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12C70 4 130 15 205 10S340 5 397 9"/></svg><img src="assets/record-pen-logo-clean-fade.png" alt=""></span><br>바뀌었습니다</h1>
+        <p class="lead">이제 웹 대신 컴퓨터에 설치해서 사용합니다. 구독 중인 ChatGPT, Claude, Gemini를 바로 연결할 수 있습니다.</p>
+        <a class="get" href="https://github.com/cordmin/SANGDOLITE-Release/releases/latest/download/SangdoLiteSetup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>설치 파일 내려받기</a>
+        <p class="note" id="note" role="status">Windows 10·11에서 무료로 사용합니다.</p>
+    </div>
+    <div class="shots">
+        <img class="window" src="docs/download/screen-write.webp" width="1920" height="1080" alt="프로그램에서 자율활동 문장 초안을 만든 화면">
+        <img class="dialog" src="docs/download/screen-ai.webp" width="876" height="1014" alt="ChatGPT, Claude, Gemini 가운데 사용할 AI를 고르는 창">
+    </div>
+</header>
+
+<main>
+<section class="panel key" id="key" hidden>
+    <p><b>이 브라우저에 API 키가 남아 있습니다</b>웹에서 쓰던 키는 프로그램으로 옮겨지지 않습니다. 복사해서 프로그램에 넣고, 여기서는 지우세요.</p>
+    <button type="button" id="key-copy">키 복사</button>
+    <button type="button" id="key-del" class="red">키 지우기</button>
+</section>
+
+<section class="panel same">
+    <div>
+        <h3>화면과 사용법은<br>그대로입니다</h3>
+        <p>문장 초안 생성과 생활기록부 보조 점검을 쓰던 방식 그대로 사용합니다. 새로 익힐 것은 AI 연결 하나입니다.</p>
+    </div>
+    <img src="docs/download/screen-check.webp" width="1920" height="1080" loading="lazy" alt="나이스 엑셀 파일을 점검하여 기재 요령과 맞춤법 결과를 보여 주는 화면. 학생 이름과 기록은 지어낸 것">
+</section>
+
+<section class="panel" id="install">
+    <h2>설치 방법</h2>
+    <div class="box"><ol class="steps">
+        <li><b><i>1</i>내려받은 파일 열기</b><p>[설치 파일 내려받기]를 누르고, 받은 파일을 엽니다.</p>
+            <div class="art"><div class="file"><img src="assets/record-pen-logo-clean-fade.png" alt=""><div>SangdoLiteSetup.exe<span>파일 열기</span></div></div></div></li>
+        <li><b><i>2</i>파란 창이 뜨면 [실행]</b><p>처음 보는 제작자의 파일이라 Windows가 묻는 창입니다. [추가 정보]를 누르면 [실행] 버튼이 나옵니다.</p>
+            <div class="art" role="img" aria-label="Windows의 PC 보호 창에서 추가 정보와 실행 버튼의 위치를 보여 주는 그림"><div class="guard"><strong>Windows의 PC 보호</strong>인식할 수 없는 앱의 시작을 차단했습니다.<br><u>추가 정보</u><em>실행</em></div></div></li>
+        <li><b><i>3</i>AI 선택</b><p>프로그램 왼쪽 메뉴에서 [프로그램 설정]을 누르고, 사용할 AI를 고릅니다.</p>
+            <div class="art"><img class="pick" src="docs/download/screen-ai.webp" width="876" height="1014" loading="lazy" alt="AI를 고르는 창"></div></li>
+    </ol></div>
+</section>
+
+<section class="panel">
+    <h2>알아 두실 점</h2>
+    <div class="box"><dl class="facts">
+        <div><dt>사용할 수 있는 컴퓨터</dt><dd>Windows 10과 11에서 사용합니다. 맥, 크롬북, 태블릿, 휴대폰에는 설치할 수 없습니다.</dd></div>
+        <div><dt>AI 구독이 없을 때</dt><dd>웹에서 쓰던 Gemini API 키를 [프로그램 설정]에 넣으면 됩니다. 한 번만 넣으면 저장됩니다.</dd></div>
+        <div><dt>비용</dt><dd>프로그램은 무료입니다. AI 사용량은 본인의 구독 요금제나 API 키에서 차감됩니다.</dd></div>
+        <div><dt>학생 자료</dt><dd>점검하는 엑셀 파일은 컴퓨터 안에서만 읽습니다. 문장을 만들 때 입력한 내용은 고른 AI 회사로 보내지니 이름과 학번은 넣지 마세요. <a href="privacy.html">개인정보 처리방침</a></dd></div>
+    </dl></div>
+</section>
+
+<section class="panel navy last">
+    <strong>설치하고 바로 이어서 사용하세요</strong>
+    <a class="get" href="https://github.com/cordmin/SANGDOLITE-Release/releases/latest/download/SangdoLiteSetup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>설치 파일 내려받기</a>
+</section>
+</main>
+<footer>화면 속 학생 이름과 기록은 모두 지어낸 예시입니다.</footer>
+
+<script>
+const $ = id => document.getElementById(id), KEY = 'sangdolite_api_key', note = $('note');
+if (!/Windows/.test(navigator.userAgent)) note.textContent = '지금 기기에는 설치할 수 없습니다. Windows 컴퓨터에서 이 주소를 열어 주세요.';
+document.querySelectorAll('.get').forEach(a => a.addEventListener('click', () => { note.innerHTML = '내려받기를 시작했습니다. <a href="#install">설치 방법 보기</a>'; }));
+// 웹에서 쓰던 API 키: 웹 화면이 없어져 지울 곳이 사라지므로 여기서 복사하고 지울 수 있게 한다
+let key = null; try { key = localStorage.getItem(KEY); } catch { /* 저장소를 막아 둔 브라우저 */ }
+$('key').hidden = !key;
+$('key-copy').onclick = async e => { try { await navigator.clipboard.writeText(key); e.target.textContent = '복사했습니다'; } catch { e.target.textContent = '복사하지 못했습니다'; } };
+$('key-del').onclick = () => { if (!confirm('이 브라우저에 저장된 API 키를 지우시겠습니까?')) return; localStorage.removeItem(KEY); $('key').hidden = true; };
+</script>
+</body>
+</html>

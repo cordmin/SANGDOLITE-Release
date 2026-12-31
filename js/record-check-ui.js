@@ -3,7 +3,7 @@
 // 표에서 파일을 가져와 모든 점검 항목을 한 번에 점검함
 // 파일은 브라우저 안에서만 읽고 저장하지 않음
 // ─────────────────────────────────────────────────────────────
-let rcFiles = [];        // [{ name, records, isPdf }]
+let rcFiles = [];        // [{ name, records }]
 let rcResults = null;    // rcCheckAll 결과
 let rcTab = 'all';
 let rcQuery = '';
@@ -24,9 +24,11 @@ let toastTimer;
 function showToast(text, type = '') {
     const toast = document.getElementById('toast');
     toast.textContent = text;
-    toast.className = `toast show ${type}`;
+    toast.className = `toast ${type}`;
+    if (toast.matches(':popover-open')) toast.hidePopover(); // 다시 띄워야 열려 있는 창보다 위에 옴
+    toast.showPopover();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+    toastTimer = setTimeout(() => toast.hidePopover(), 4000);
 }
 
 // ───────── 파일 올리기 ─────────
@@ -40,58 +42,38 @@ async function rcAddFiles(list) {
     const before = rcFiles[0];
     let loaded = null;
     for (const file of list) {
-        if (loaded) { showToast(`파일은 하나만 불러올 수 있어서 '${loaded.name}'만 불러왔어요.`); break; }
-        const isPdf = /\.pdf$/i.test(file.name);
-        if (!isPdf && !/\.xlsx?$/i.test(file.name)) { rcLoadFail(RC_FORM_MSG); continue; }
+        if (loaded) { showToast(`파일은 하나만 불러올 수 있어서 '${loaded.name}'만 불러왔습니다.`); break; }
+        if (!/\.xlsx?$/i.test(file.name)) { rcLoadFail(RC_FORM_MSG); continue; }
         try {
-            let records;
-            if (isPdf) {
-                rcLoading('파일을 읽는 중이에요', file.name, 0, 50);
-                try {
-                    const pages = await rcPdfLines(file);
-                    // 반 전체 표 모양 PDF는 엑셀처럼 표로 되살려 읽고, 아니면(학생 한 명씩) 줄 글로 읽음
-                    const rows = rcPdfTable(pages);
-                    records = rows ? rcParseRows(rows, '', file.name) : [];
-                    records = await rcFixWraps(records);
-                } finally { rcLoading(null); }
-            } else {
-                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-                records = wb.SheetNames.flatMap(sn => {
-                    rcFixRange(wb.Sheets[sn]);
-                    return rcParseRows(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }), sn, file.name);
-                });
-            }
+            const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            const records = wb.SheetNames.flatMap(sn => {
+                rcFixRange(wb.Sheets[sn]);
+                return rcParseRows(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }), sn, file.name);
+            });
             if (!records.length) {
                 rcLoadFail(RC_FORM_MSG);
                 continue;
             }
-            loaded = { name: file.name, records, isPdf };
+            loaded = { name: file.name, records };
             rcFiles = [loaded];
             rcRunVersion++;
-            rcChecking = true;   // 바로 점검을 시작함 (점검 중에는 표에 '결과가 없어요'를 띄우지 않음)
+            rcChecking = true;   // 바로 점검을 시작함 (점검 중에는 표에 '결과가 없습니다'를 띄우지 않음)
             rcResults = null;
             rcLoading(null);
-        } catch (e) {
-            rcLoadFail(e?.message === RC_PDF_LOAD_MSG ? RC_PDF_LOAD_MSG : RC_FORM_MSG);
+        } catch {
+            rcLoadFail(RC_FORM_MSG);
         }
     }
     rcRenderFiles();
     rcRenderResults();
     if (!loaded) return;
-    if (before && list.length === 1) showToast(`'${loaded.name}'(으)로 바꿔 불러왔어요.`);
-    rcRun(loaded.isPdf ? rcBarP : 0); // 불러오면 바로 점검 (PDF는 읽기에서 멈춘 자리부터 이어서)
-}
-
-// PDF 줄바꿈 자리 띄어쓰기를 사전으로 정함. 사전을 못 쓰면 끝말 짐작대로
-async function rcFixWraps(records) {
-    const words = rcWrapWords(records);
-    let known = null;
-    if (words.length) try { known = await rcKnownWords(words); } catch { known = null; }
-    return rcResolveWraps(records, known);
+    if (before && list.length === 1) showToast(`'${loaded.name}'(으)로 바꿔 불러왔습니다.`);
+    rcRun(); // 불러오면 바로 점검
 }
 
 const RC_NEIS_PATH = "'학교생활기록부 ▸ 학생부항목별조회'";
-const RC_FORM_MSG = RC_NEIS_PATH + "에서\n다운로드 받은 PDF 또는 엑셀 양식을 이용해주세요.";
+const RC_FORM_MSG = RC_NEIS_PATH + "에서\n다운로드 받은 엑셀 양식을 이용해 주세요.";
+// PDF는 받지 않음: 나이스 PDF에는 줄이 바뀌는 자리의 띄어쓰기가 들어 있지 않아, 멀쩡한 문장도 띄어쓰기 오류로 보일 수 있음
 // 불러오기 실패 창: 무엇을 올리면 되는지 알려 줌
 function rcLoadFail(msg) {
     // 나이스 메뉴 길은 형광펜으로 칠함 (글은 textContent로만 넣음)
@@ -100,21 +82,6 @@ function rcLoadFail(msg) {
     document.getElementById('rc-fail-msg').replaceChildren(before, ...(after.length ? [mark, after.join(RC_NEIS_PATH)] : []));
     const dialog = document.getElementById('rc-fail-dialog');
     if (!dialog.open) dialog.showModal();
-}
-
-// PDF 도구는 PDF를 처음 올릴 때만 불러옴 (도구만 받아 오고, 파일은 브라우저 안에서만 읽음)
-const RC_PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const RC_PDF_LOAD_MSG = 'PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
-let rcPdfReady = null;
-function rcLoadPdfJs() {
-    rcPdfReady ||= new Promise((ok, fail) => {
-        const s = document.createElement('script');
-        s.src = RC_PDFJS + 'pdf.min.js';
-        s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = RC_PDFJS + 'pdf.worker.min.js'; ok(); };
-        s.onerror = () => { rcPdfReady = null; fail(new Error(RC_PDF_LOAD_MSG)); };
-        document.head.appendChild(s);
-    });
-    return rcPdfReady;
 }
 
 // 나이스 엑셀은 표 범위 정보가 틀려서 아래쪽 줄이 빠지기도 함 → 실제 들어 있는 칸으로 범위를 다시 잡음
@@ -128,46 +95,6 @@ function rcFixRange(ws) {
         e.r = Math.max(e.r, c.r); e.c = Math.max(e.c, c.c);
     }
     if (s) ws['!ref'] = XLSX.utils.encode_range({ s, e });
-}
-
-// 쪽마다 글 조각을 좌표와 함께 꺼내 줄로 묶음 (rcGroupLines)
-async function rcPdfLines(file) {
-    await rcLoadPdfJs();
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    const pages = [];
-    for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const { items } = await page.getTextContent();
-        const vp = page.getViewport({ scale: 1 });
-        // pdf.js는 줄 끝 띄어쓰기를 버림 → 그리기 명령 원문에서 낱말 뒤 띄어쓰기를 되찾음
-        let raw = '', ops = null;
-        try {
-            ops = await page.getOperatorList();
-            ops.fnArray.forEach((fn, i) => {
-                if (fn !== pdfjsLib.OPS.showText && fn !== pdfjsLib.OPS.showSpacedText) return;
-                for (const g of ops.argsArray[i][0]) if (g && typeof g === 'object' && g.unicode) raw += g.unicode;
-            });
-        } catch { raw = ''; }
-        let ptr = 0;
-        const parts = [];
-        for (const it of items) {
-            if (!it.str) continue;
-            const sp = !it.str.trim();
-            let spAfter = null;
-            if (!sp && raw) {
-                const k = raw.indexOf(it.str, ptr);
-                if (k >= 0 && k - ptr < 40) { ptr = k + it.str.length; spAfter = /\s/.test(raw[ptr] || ''); }
-            }
-            // 화면 기준 좌표로 바꿈: 90° 돌아간 쪽도 가로·세로가 바르게 잡힘
-            const t = pdfjsLib.Util.transform(vp.transform, it.transform);
-            parts.push({ s: it.str, x: t[4], y: vp.height - t[5], w: it.width || 0, h: Math.hypot(t[2], t[3]) || 10, sp, spAfter });
-        }
-        const lines = rcGroupLines(parts);
-        // 표 칸(네모) 위치: 어느 줄이 어느 학생·영역 칸에 들었는지 정확히 가림 (못 읽으면 글 위치로 짐작)
-        try { if (ops) lines.rects = rcPdfRects(ops, pdfjsLib, vp); } catch { /* 짐작으로 읽음 */ }
-        pages.push(lines);
-    }
-    return pages;
 }
 
 function rcRemoveFile(i) {
@@ -184,7 +111,7 @@ function rcRemoveFile(i) {
 let rcClosing = null;
 function rcAskClose(i) {
     rcClosing = rcFiles[i];
-    document.getElementById('rc-close-description').textContent = `‘${rcClosing.name}’을(를) 닫으면\n이 파일의 점검 결과도 함께 사라져요.`;   // 이름이 길어도 '닫으면' 다음에서 줄을 바꿈
+    document.getElementById('rc-close-description').textContent = `‘${rcClosing.name}’을(를) 닫으면\n이 파일의 점검 결과도 함께 사라집니다.`;   // 이름이 길어도 '닫으면' 다음에서 줄을 바꿈
     document.getElementById('rc-close-dialog').showModal();
 }
 
@@ -199,45 +126,42 @@ function rcConfirmClose() {
 function rcRenderFiles() {
     const box = document.getElementById('rc-file-list');
     box.innerHTML = rcFiles.map((f, i) =>
-        `<div class="rc-file ${f.isPdf ? 'is-pdf' : 'is-excel'}"><span class="rc-file-icon" aria-hidden="true"><i data-lucide="${f.isPdf ? 'file-text' : 'file-spreadsheet'}"></i></span>`
+        `<div class="rc-file"><span class="rc-file-icon" aria-hidden="true"><i data-lucide="file-spreadsheet"></i></span>`
         + `<span class="rc-file-name" title="${rcEscape(f.name)}">${rcEscape(f.name)}</span><span class="rc-file-count">${f.records.length}건</span>`
         + `<button type="button" onclick="rcAskClose(${i})" aria-label="${rcEscape(f.name)} 닫기" title="닫기"><i data-lucide="x"></i></button></div>`
     ).join('');
     if (window.lucide) lucide.createIcons();
 }
 
-// 표 가운데 로딩 표시 (text가 없으면 숨김). from%에서 시작해 to%에 가까워짐
-// PDF는 '읽기(0→50%)' 다음 '점검'을 읽기가 멈춘 자리부터 이어 감 (단계마다 0%로 돌아가지 않게)
+// 표 가운데 로딩 표시 (text가 없으면 숨김). 90%에 가까워짐
 // ponytail: 맞춤법 검사는 한 번에 끝나서 실제 진행률을 모름 → 처음엔 빠르게, 목표에 가까울수록 천천히 차게 함
-let rcBarTimer = null, rcBarP = 0;   // rcBarP: 막대가 마지막으로 그린 진행률
-function rcLoading(text, sub = '', from = 0, to = 90) {
+let rcBarTimer = null;
+function rcLoading(text) {
     const box = document.getElementById('rc-loading');
     box.hidden = !text;
     document.getElementById('rc-drop').classList.toggle('loading', !!text);
     clearInterval(rcBarTimer);
     if (!text) return;
-    let p = from;
+    let p = 0;
     const draw = () => {
-        rcBarP = p;
         document.getElementById('rc-bar-fill').style.width = p + '%';
         document.getElementById('rc-pencil').style.left = p + '%';
         document.getElementById('rc-bar-pct').style.left = p + '%';
         document.getElementById('rc-bar-pct').textContent = Math.round(p) + '%';
     };
     draw();
-    rcBarTimer = setInterval(() => { p += (to - p) * 0.06; draw(); }, 150);
+    rcBarTimer = setInterval(() => { p += (90 - p) * 0.06; draw(); }, 150);
     document.getElementById('rc-loading-text').textContent = text;
-    document.getElementById('rc-loading-sub').textContent = sub;
 }
 
-async function rcRun(barFrom = 0) {
+async function rcRun() {
     if (!rcFiles.length) return;
     const version = ++rcRunVersion;
     const files = [...rcFiles];
     const records = files.flatMap(f => f.records);
     rcChecking = true;
     rcRenderFiles();
-    rcLoading('점검하는 중이에요', '', barFrom);
+    rcLoading('점검하는 중입니다');
     try {
         const { spellings, loans } = (await rcCheckSpelling(records)) || {};
         if (version !== rcRunVersion || files.length !== rcFiles.length || files.some((file, i) => file !== rcFiles[i])) return;
@@ -247,13 +171,13 @@ async function rcRun(barFrom = 0) {
         document.getElementById('rc-search').value = '';
         rcRenderResults();
     } catch {
-        if (version === rcRunVersion) showToast('점검을 완료하지 못했어요. 페이지를 새로고침한 뒤 파일을 다시 올려 주세요.', 'error');
+        if (version === rcRunVersion) showToast('점검을 완료하지 못했습니다. 페이지를 새로고침한 뒤 파일을 다시 올려 주세요.', 'error');
     } finally {
         if (version === rcRunVersion) {
             rcChecking = false;
             rcLoading(null);
             rcRenderFiles();
-            if (!rcResults) rcRenderResults();   // 점검을 못 끝냈을 때만 '결과가 없어요' 안내
+            if (!rcResults) rcRenderResults();   // 점검을 못 끝냈을 때만 '결과가 없습니다' 안내
         }
     }
 }
@@ -304,7 +228,7 @@ function rcRenderResults() {
     document.getElementById('rc-import').hidden = !!(rcResults || rcFiles.length);
 
     if (!rcResults) {
-        const ready = rcFiles.length && !rcChecking ? `<td colspan="6" class="rc-empty"><span class="rc-empty-msg">점검 결과가 없어요. 파일을 닫고 다시 불러오면 다시 점검해요.</span></td>` : '<td colspan="6"></td>';
+        const ready = rcFiles.length && !rcChecking ? `<td colspan="6" class="rc-empty"><span class="rc-empty-msg">점검 결과가 없습니다. 파일을 닫고 다시 불러오면 다시 점검합니다.</span></td>` : '<td colspan="6"></td>';
         tbody.innerHTML = `<tr class="filler-row" style="height:100%">${ready}</tr>`;
         return;
     }
@@ -312,7 +236,7 @@ function rcRenderResults() {
     const q = rcQuery.trim();
     const rows = rcVisibleRows(true);
     if (!rows.length) {
-        tbody.innerHTML = `<tr class="filler-row" style="height:100%"><td colspan="6" class="rc-empty"><span class="rc-empty-msg">${q ? '찾는 학생이 없어요.' : '충성! 보조 점검 결과 이상 없습니다!'}</span></td></tr>`;
+        tbody.innerHTML = `<tr class="filler-row" style="height:100%"><td colspan="6" class="rc-empty"><span class="rc-empty-msg">${q ? '찾는 학생이 없습니다.' : '충성! 보조 점검 결과 이상 없습니다!'}</span></td></tr>`;
         return;
     }
     tbody.innerHTML = rows.map(rcRowHtml).join('') + RC_FILLER;
@@ -327,7 +251,7 @@ function rcCount(t) {
 function rcRowHtml(r) {
         const where = rcWhereLines(r.rec).map(line => `<span>${rcEscape(line)}</span>`).join('');
         const fixes = rcMergeSimilar(r.shown).map(x => `<li class="rc-${x.level}"><span class="rc-tag">${RC_TYPES[x.type]}</span>${x.people
-            ? `다른 학생 기록에도 동일한 문장이 있어요.<span class="rc-dup-list">${x.people.map(p =>
+            ? `다른 학생 기록에도 동일한 문장이 있습니다.<span class="rc-dup-list">${x.people.map(p =>
                 `<span class="rc-dup-name" tabindex="0" aria-label="${rcEscape(p.who)}과(와) 같은 문장 ${p.passages.length}개" data-passages="${rcEscape(JSON.stringify(p.passages))}">${rcEscape(rcStudentId(p.rec))} ${rcEscape(p.rec.name)}</span>`).join('')}</span>`
             : rcEscape(x.why)}</li>`).join('');
         return `<tr><td class="rc-who"><b>${rcEscape(r.rec.name)}</b></td><td class="rc-id">${rcEscape(rcStudentId(r.rec))}</td><td class="rc-where">${where}</td>`
@@ -366,7 +290,7 @@ function rcSheetTitle(types) {
 // 인쇄하기: 숨은 틀에 표를 옮겨 인쇄창을 띄움 (A4 가로)
 function rcPrint(types) {
     const rows = rcVisibleRows(true, types);
-    if (!rows.length) { showModal('알림', '인쇄할 내용이 없어요.', 'info'); return; }
+    if (!rows.length) { showModal('알림', '인쇄할 내용이 없습니다.', 'info'); return; }
     const css = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => `<link rel="stylesheet" href="${l.href}">`).join('');
     const frame = document.createElement('iframe');
     frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
@@ -393,7 +317,7 @@ function rcLoadPdfLibs() {
         const s = document.createElement('script');
         s.src = src;
         s.onload = ok;
-        s.onerror = () => fail(new Error('PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+        s.onerror = () => fail(new Error('PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
         document.head.appendChild(s);
     }))).catch(e => { rcPdfLibsReady = null; throw e; });
     return rcPdfLibsReady;
@@ -418,14 +342,14 @@ function rcPdfProgress(done, total = 0) {
     const box = document.getElementById('rc-pdf-loading');
     box.hidden = done === null;
     if (done === null) return;
-    document.getElementById('rc-pdf-count').textContent = total ? `${done} / ${total}쪽 · 다 되면 바로 내려받아져요` : '준비하는 중이에요';
+    document.getElementById('rc-pdf-count').textContent = total ? `${done} / ${total}쪽 · 완료되면 바로 내려받습니다` : '준비하는 중입니다';
     document.getElementById('rc-pdf-fill').style.width = (total ? done / total * 100 : 0) + '%';
 }
 // ponytail: 쪽마다 그림이라 PDF 안 글자는 고를 수 없음. 한 학생 줄이 한 쪽보다 길면 그 쪽만 줄여서 담음
 const RC_PDF = { w: 297, h: 210, margin: 10, px: 96 / 25.4 };   // mm, 1mm = 3.78px
 async function rcDownloadPdf(types) {
     const rows = rcVisibleRows(true, types);
-    if (!rows.length) { showModal('알림', '내려받을 내용이 없어요.', 'info'); return; }
+    if (!rows.length) { showModal('알림', '내려받을 내용이 없습니다.', 'info'); return; }
     const box = document.createElement('div');
     box.style.cssText = `position:fixed;left:-30000px;top:0;width:${Math.round((RC_PDF.w - RC_PDF.margin * 2) * RC_PDF.px)}px;background:#fff`;
     rcPdfProgress(0, 0);
@@ -458,7 +382,7 @@ async function rcDownloadPdf(types) {
         }
         pdf.save(rcSheetTitle(types) + '.pdf');
     } catch (error) {
-        showToast(`PDF를 만들지 못했어요. ${error.message}`, 'error');
+        showToast(`PDF를 만들지 못했습니다. ${error.message}`, 'error');
     } finally {
         box.remove();
         rcPdfProgress(null);
@@ -471,10 +395,10 @@ function rcAskPick(mode) {
     if (!rcResults) return;
     const types = Object.keys(RC_TYPES).filter(t => rcCount(t));
     const verb = mode === 'print' ? '인쇄' : '내려받기';
-    if (!types.length) { showModal('알림', `${verb}할 점검 결과가 없어요.`, 'info'); return; }
+    if (!types.length) { showModal('알림', `${verb}할 점검 결과가 없습니다.`, 'info'); return; }
     rcPickMode = mode;
-    document.getElementById('rc-print-title').textContent = mode === 'print' ? '어떤 점검 결과를 인쇄할까요?' : '어떤 점검 결과를 내려받을까요?';
-    document.getElementById('rc-print-desc').textContent = mode === 'print' ? '결과가 있는 영역만 보여요. A4 가로로 인쇄돼요.' : '결과가 있는 영역만 보여요. A4 가로 PDF 파일로 저장돼요.';
+    document.getElementById('rc-print-title').textContent = mode === 'print' ? '인쇄할 점검 결과를 선택하세요.' : '내려받을 점검 결과를 선택하세요.';
+    document.getElementById('rc-print-desc').textContent = mode === 'print' ? '결과가 있는 영역만 보입니다. A4 가로로 인쇄됩니다.' : '결과가 있는 영역만 보입니다. A4 가로 PDF 파일로 저장됩니다.';
     document.getElementById('rc-print-go').textContent = mode === 'print' ? '인쇄하기' : '내려받기';
     document.getElementById('rc-print-list').innerHTML = `<label class="rc-print-all"><input type="checkbox" checked onchange="rcPrintPickAll(this.checked)"><span>전체</span><em>${rcCount('all')}명</em></label>`
         + types.map(t => `<label><input type="checkbox" name="rc-print-type" value="${t}" checked onchange="rcPrintSync()"><span>${RC_TYPES[t]}</span><em>${rcCount(t)}명</em></label>`).join('');
@@ -513,4 +437,3 @@ function rcConfirmPick() {
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
     dz.addEventListener('drop', e => rcAddFiles([...e.dataTransfer.files]));
 })();
-
